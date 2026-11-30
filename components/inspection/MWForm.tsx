@@ -403,11 +403,22 @@ export default function MWForm({
         item.age_proof_name ||
         (typeof item.age_proof === "string" ? item.age_proof.split("/").pop() || "" : ""),
     }))
+  const [adolescentDetails, setAdolescentDetails] = useState<AdolescentDetail[]>(
+    ((inspectionMW?.adolescent_details_minimumwage as AdolescentDetail[] | undefined) || [
+      createEmptyAdolescent(),
+    ]).map((item) => ({
+      ...createEmptyAdolescent(),
+      ...item,
+      age_proof_name:
+        item.age_proof_name ||
+        (typeof item.age_proof === "string" ? item.age_proof.split("/").pop() || "" : ""),
+    }))
   );
 
   const addAdolescent = () => {
     setAdolescentDetails([
       ...adolescentDetails,
+      createEmptyAdolescent(),
       createEmptyAdolescent(),
     ]);
   };
@@ -418,6 +429,7 @@ export default function MWForm({
     }
   };
 
+  const updateAdolescent = (index: number, field: string, value: unknown) => {
   const updateAdolescent = (index: number, field: string, value: unknown) => {
     setAdolescentDetails(prev => {
       const updated = [...prev];
@@ -597,6 +609,7 @@ export default function MWForm({
     setIndividualWorkers([
       ...individualWorkers,
       createEmptyWorker(),
+      createEmptyWorker(),
     ]);
   };
 
@@ -674,6 +687,19 @@ export default function MWForm({
         : Array.isArray(inspectionMW?.minimumwage_directions) && inspectionMW.minimumwage_directions.some((item: any) => String(item ?? "").trim())
           ? "Yes"
           : ""
+  const [directions, setDirections] = useState<string[]>(
+    Array.isArray(inspectionMW?.minimumwage_directions) && inspectionMW.minimumwage_directions.length
+      ? inspectionMW.minimumwage_directions
+      : [""]
+  );
+  const [hasDirections, setHasDirections] = useState<string>(
+    ["Yes", "No"].includes(inspectionMW?.has_directions_minimumwage)
+      ? inspectionMW.has_directions_minimumwage
+      : ["Yes", "No"].includes(inspectionMW?.minimumwage_has_directions)
+        ? inspectionMW.minimumwage_has_directions
+        : Array.isArray(inspectionMW?.minimumwage_directions) && inspectionMW.minimumwage_directions.some((item: any) => String(item ?? "").trim())
+          ? "Yes"
+          : ""
   );
 
   const addDirection = () => setDirections([...directions, ""]);
@@ -711,7 +737,22 @@ export default function MWForm({
         newErrors.minimumwage_directions = "Please complete or remove empty direction fields";
       }
     }
+    if (!hasDirections) {
+      newErrors.has_directions_minimumwage = "Please select Yes or No";
+    } else if (hasDirections === "Yes") {
+      const enteredDirections = directions.map((item) => String(item ?? "").trim());
+      if (!enteredDirections.some(Boolean)) {
+        newErrors.minimumwage_directions = "Please enter at least one direction";
+      } else if (enteredDirections.some((item) => item.length > 255)) {
+        newErrors.minimumwage_directions = "Each direction must not exceed 255 characters";
+      } else if (enteredDirections.some((item) => !item)) {
+        newErrors.minimumwage_directions = "Please complete or remove empty direction fields";
+      }
+    }
 
+    if (!additionalRemarks.trim()) {
+      newErrors.additional_remarks3 = "Required";
+    }
     if (!additionalRemarks.trim()) {
       newErrors.additional_remarks3 = "Required";
     }
@@ -788,6 +829,10 @@ export default function MWForm({
       minimumwage_directions: hasDirections === "Yes"
         ? directions.map((item) => String(item ?? "").trim()).filter(Boolean)
         : [],
+      has_directions_minimumwage: hasDirections,
+      minimumwage_directions: hasDirections === "Yes"
+        ? directions.map((item) => String(item ?? "").trim()).filter(Boolean)
+        : [],
       additional_remarks3: additionalRemarks,
     };
 
@@ -818,6 +863,7 @@ export default function MWForm({
         </View>
 
         <View style={styles.formGroup}>
+          <Label>2. Issue of identity cards</Label>
           <Label>2. Issue of identity cards</Label>
           <SelectDropdown
             value={issueOfIdentityCard}
@@ -922,6 +968,7 @@ export default function MWForm({
 
                 <View style={styles.formGroup}>
                   <Label>
+                  <Label>
                     a. Whether intimation has been provided to Labour Office
                   </Label>
                   <SelectDropdown
@@ -935,6 +982,7 @@ export default function MWForm({
 
                 <View style={styles.formGroup}>
                   <Label>b. Name of the adolescent</Label>
+                  <Label>b. Name of the adolescent</Label>
                   <TextInputField
                     value={adolescent.name}
                     onChangeText={(val) => updateAdolescent(index, "name", val)}
@@ -944,6 +992,7 @@ export default function MWForm({
 
                 <View style={styles.formGroup}>
                   <Label>c. Address of the adolescent</Label>
+                  <Label>c. Address of the adolescent</Label>
                   <TextInputField
                     value={adolescent.address}
                     onChangeText={(val) => updateAdolescent(index, "address", val)}
@@ -952,6 +1001,7 @@ export default function MWForm({
                 </View>
 
                 <View style={styles.formGroup}>
+                  <Label>d. Age of the adolescent</Label>
                   <Label>d. Age of the adolescent</Label>
                   <NumberInput
                     value={adolescent.age}
@@ -995,6 +1045,7 @@ export default function MWForm({
 
                 <View style={styles.formGroup}>
                   <Label>f. Whether engaged in hazardous occupations</Label>
+                  <Label>f. Whether engaged in hazardous occupations</Label>
                   <SelectDropdown
                     value={adolescent.hazardous_work}
                     onSelect={(val) => updateAdolescent(index, "hazardous_work", val)}
@@ -1003,6 +1054,7 @@ export default function MWForm({
                 </View>
 
                 <View style={styles.formGroup}>
+                  <Label>g. Working hours</Label>
                   <Label>g. Working hours</Label>
                   <TextInputField
                     value={adolescent.working_hours}
@@ -1013,6 +1065,7 @@ export default function MWForm({
 
                 <View style={styles.formGroup}>
                   <Label>h. Whether maintains register or not</Label>
+                  <Label>h. Whether maintains register or not</Label>
                   <SelectDropdown
                     value={adolescent.maintain_register}
                     onSelect={(val) => updateAdolescent(index, "maintain_register", val)}
@@ -1021,6 +1074,7 @@ export default function MWForm({
                 </View>
 
                 <View style={styles.formGroup}>
+                  <Label>i. Wage paid to the adolescent</Label>
                   <Label>i. Wage paid to the adolescent</Label>
                   <NumberInput
                     value={adolescent.wage_amount}
@@ -1041,6 +1095,7 @@ export default function MWForm({
 
         <View style={styles.formGroup}>
           <Label>1. Whether Muster-roll maintained? [Section 50]</Label>
+          <Label>1. Whether Muster-roll maintained? [Section 50]</Label>
           <SelectDropdown
             value={masterRollMaintained}
             onSelect={setMasterRollMaintained}
@@ -1052,6 +1107,7 @@ export default function MWForm({
         </View>
 
         <View style={styles.formGroup}>
+          <Label>2. Whether Register of wages maintained? [Section 50]</Label>
           <Label>2. Whether Register of wages maintained? [Section 50]</Label>
           <SelectDropdown
             value={registerOfWagesMaintained}
@@ -1305,6 +1361,7 @@ export default function MWForm({
 
             <View style={styles.formGroup}>
               <Label>Name</Label>
+              <Label>Name</Label>
               <TextInputField
                 value={worker.name}
                 onChangeText={(val) => updateWorker(index, "name", val)}
@@ -1314,6 +1371,7 @@ export default function MWForm({
 
             <View style={styles.formGroup}>
               <Label>Designation</Label>
+              <Label>Designation</Label>
               <TextInputField
                 value={worker.designation}
                 onChangeText={(val) => updateWorker(index, "designation", val)}
@@ -1322,6 +1380,7 @@ export default function MWForm({
             </View>
 
             <View style={styles.formGroup}>
+              <Label>Date of Joining</Label>
               <Label>Date of Joining</Label>
               <TouchableOpacity
                 style={styles.datePickerButton}
@@ -1344,6 +1403,7 @@ export default function MWForm({
             </View>
 
             <View style={styles.formGroup}>
+              <Label>Wages Paid</Label>
               <Label>Wages Paid</Label>
               <NumberInput
                 value={worker.wages}
@@ -1390,6 +1450,38 @@ export default function MWForm({
           <Text style={styles.addBtnText}>Add Another Worker</Text>
         </TouchableOpacity>
 
+        {/* ===== SECTION 8: Conditional Directions ===== */}
+        <View style={styles.formGroup}>
+          <Label required>Are any directions required?</Label>
+          <SelectDropdown value={hasDirections} onSelect={setHasDirections} options={yesNoOptions} placeholder="Select Yes or No" />
+          {errors.has_directions_minimumwage && (
+            <ErrorText>{errors.has_directions_minimumwage}</ErrorText>
+          )}
+        </View>
+        {hasDirections === "Yes" && (
+          <>
+            <SectionTitle>Directions</SectionTitle>
+            {directions.map((direction, index) => (
+              <View key={index} style={styles.directionRow}>
+                <View style={{ flex: 1 }}>
+                  <TextInputField value={direction} onChangeText={(val) => updateDirection(index, val)} placeholder="Enter Direction" maxLength={255} />
+                </View>
+                {index === 0 ? (
+                  <TouchableOpacity style={styles.addDirectionBtn} onPress={addDirection}>
+                    <Text style={styles.addDirectionBtnText}>Add</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.removeDirectionBtn} onPress={() => removeDirection(index)}>
+                    <Text style={styles.removeDirectionBtnText}>Remove</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
+            {errors.minimumwage_directions && (
+              <ErrorText>{errors.minimumwage_directions}</ErrorText>
+            )}
+          </>
+        )}
         {/* ===== SECTION 8: Conditional Directions ===== */}
         <View style={styles.formGroup}>
           <Label required>Are any directions required?</Label>

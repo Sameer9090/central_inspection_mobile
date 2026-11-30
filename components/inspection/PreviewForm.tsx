@@ -731,12 +731,25 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "CCTV Available", value: data?.cctv_available_ase },
         { label: "Transportation Provided", value: data?.transportation_provided_ase },
         { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
+        { label: "Intimation Obtained (Section 7)", value: data?.intimation_obtained_ase },
+        { label: "Overtime Wages Paid for Extra Working Hours (Section 14)", value: data?.overtime_wages_paid_ase },
+        { label: "Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)", value: data?.leaves_and_holidays_provided_ase },
+    ];
+
+    const womenNightShiftRows = [
+        { label: "Written Consent Taken", value: data?.women_written_consent_ase },
+        { label: "Women Security Guards Available", value: data?.women_security_guards_ase },
+        { label: "CCTV Available", value: data?.cctv_available_ase },
+        { label: "Transportation Provided", value: data?.transportation_provided_ase },
+        { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
     ];
 
     // ── Adolescent Worker Details ──
     const adolescents = data?.adolescent_details_ase || [];
 
     // ── Directions ──
+    const hasDirections = data?.has_directions_ase || ((data?.ase_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
+    const directions = hasDirections === "Yes" ? (data?.ase_directions || []) : [];
     const hasDirections = data?.has_directions_ase || ((data?.ase_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
     const directions = hasDirections === "Yes" ? (data?.ase_directions || []) : [];
 
@@ -754,6 +767,9 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Inspection Findings */}
             <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
             <InspectionTable rows={findingsRows} />
+
+            <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
+            <InspectionTable rows={womenNightShiftRows} />
 
             <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
             <InspectionTable rows={womenNightShiftRows} />
@@ -826,6 +842,8 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Directions */}
             <Text style={previewStyles.subSectionTitle}>Directions</Text>
             <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
             {directions.length > 0 && (
                 <>
                     {directions.map((dir: string, idx: number) => (
@@ -851,6 +869,7 @@ function renderWorkerTable(data: any, prefix: string, showApprentice = false) {
         { key: "unskilled", label: "Unskilled" },
         { key: "semiskilled", label: "Semi-Skilled" },
         { key: "skilled", label: "Skilled" },
+        { key: "highly_skilled", label: "Highly Skilled" },
         { key: "highly_skilled", label: "Highly Skilled" },
     ];
 
@@ -962,6 +981,7 @@ function ContractPreview({ data, onEdit }: any) {
             <InspectionTable rows={contractRows.slice(36)} />
 
             {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
+            {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
                     {adolescents.map((ado: any, idx: number) => {
@@ -994,8 +1014,14 @@ function ContractPreview({ data, onEdit }: any) {
             {hasDirections === "Yes" && directions.filter((dir: any) => String(dir ?? "").trim()).length > 0 && (
                 <View style={previewStyles.nestedCard}>
                     {directions.filter((dir: any) => String(dir ?? "").trim()).map((dir: string, idx: number) => (
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
+            {hasDirections === "Yes" && directions.filter((dir: any) => String(dir ?? "").trim()).length > 0 && (
+                <View style={previewStyles.nestedCard}>
+                    {directions.filter((dir: any) => String(dir ?? "").trim()).map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
+                </View>
                 </View>
             )}
 
@@ -1330,9 +1356,16 @@ function MWPreview({ data, onEdit }: any) {
             ]} />
             {hasDirections === "Yes" && directions.length > 0 && (
                 <View style={{ marginBottom: 10 }}>
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[
+                { label: "Is there any directions to be mentioned?", value: hasDirections || "-" },
+            ]} />
+            {hasDirections === "Yes" && directions.length > 0 && (
+                <View style={{ marginBottom: 10 }}>
                     {directions.map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
+                </View>
                 </View>
             )}
 

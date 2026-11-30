@@ -136,9 +136,41 @@ export default function InspectionFormScreen() {
         const status = response.data.common.sections_status || {};
         const types = response.data.common.selected_types || [];
 
-        setCurrentStep(step);
+        const workerCountValue = response.data.eodb?.no_of_employees;
+        const workerCount = Number(workerCountValue);
+        const hasWorkerCount =
+          workerCountValue !== null &&
+          workerCountValue !== undefined &&
+          String(workerCountValue).trim() !== "" &&
+          Number.isFinite(workerCount) &&
+          workerCount >= 0;
+
+        const automaticMainType = hasWorkerCount
+          ? workerCount > 10
+            ? "combined"
+            : "ase"
+          : null;
+
+        const optionalTypes = types.filter(
+          (type: string) => type === "contract" || type === "minimumwage"
+        );
+
+        const normalizedTypes = automaticMainType
+          ? [automaticMainType, ...optionalTypes]
+          : types;
+
+        // If a previously saved main form no longer matches the EODB worker count,
+        // return to Common Details so the correct form selection can be saved.
+        const normalizedStep =
+          step === "common" ||
+          step === "preview" ||
+          normalizedTypes.includes(step)
+            ? step
+            : "common";
+
+        setCurrentStep(normalizedStep);
         setSectionsStatus(status);
-        setSelectedTypes(types);
+        setSelectedTypes(normalizedTypes);
       }
     } catch (error: any) {
       console.log(error?.response?.data);
@@ -214,7 +246,7 @@ export default function InspectionFormScreen() {
           }
         );
 
-        setCurrentStep(response.data.next_step || "ase");
+        setCurrentStep(response.data.next_step || formData.form_selector?.[0] || "ase");
         await loadApplication();
       } else {
         Alert.alert("Error", response.data.message || "Save failed");
@@ -248,6 +280,7 @@ export default function InspectionFormScreen() {
           key === 'adolescent_details_contract' ||
           key === 'adolescent_details_minimumwage' ||
           key === 'workers_detail_mw' ||
+          key === 'worker_payslip_path' ||
           key === 'combined_violation_photo') {
           return;
         }
@@ -702,6 +735,7 @@ export default function InspectionFormScreen() {
             common={common}
             eodbCommon={eodbCommon}
             eodbAse={eodbAse}
+            eodbAse={eodbAse}
             user={user}
             onSave={handleCommonFormSave}
             gpsAcquiring={gpsAcquiring}
@@ -786,6 +820,7 @@ export default function InspectionFormScreen() {
             application={application}
             common={common}
             eodbCommon={eodbCommon}
+            eodbAse={eodbAse}
             eodbAse={eodbAse}
             user={user}
             onSave={handleCommonFormSave}
@@ -910,19 +945,23 @@ function StepProgressIndicator({
   sectionsStatus: Record<string, boolean>;
   selectedTypes: string[];
 }) {
+  const stepDetails: Record<string, { label: string; icon: string }> = {
+    combined: { label: "Combined", icon: "🏭" },
+    ase: { label: "ASE", icon: "🏭" },
+    contract: { label: "Contract", icon: "📝" },
+    minimumwage: { label: "Min. Wage", icon: "💰" },
+  };
+
+  // Show only the inspection sections selected for this application.
   const steps = [
     { key: "common", label: "Common", icon: "📋" },
-    { key: "combined", label: "Combined", icon: "🏭" },
-    { key: "ase", label: "ASE", icon: "🏭" },
-    { key: "contract", label: "Contract", icon: "📝" },
-    { key: "minimumwage", label: "Min. Wage", icon: "💰" },
+    ...selectedTypes
+      .filter((type, index, types) => types.indexOf(type) === index && !!stepDetails[type])
+      .map((type) => ({ key: type, ...stepDetails[type] })),
     { key: "preview", label: "Preview", icon: "👁️" },
   ];
 
   const getStepStatus = (stepKey: string) => {
-    if (!selectedTypes.includes(stepKey) && stepKey !== "common" && stepKey !== "preview") {
-      return "skipped";
-    }
     if (sectionsStatus[stepKey] === true) return "completed";
     if (currentStep === stepKey) return "current";
     return "pending";
@@ -944,13 +983,11 @@ function StepProgressIndicator({
                     styles.stepCircle,
                     status === "completed" && styles.stepCompleted,
                     status === "current" && styles.stepCurrent,
-                    status === "skipped" && styles.stepSkipped,
+                    
                   ]}
                 >
                   {status === "completed" ? (
                     <Text style={styles.stepCheck}>✓</Text>
-                  ) : status === "skipped" ? (
-                    <Text style={styles.stepSkip}>−</Text>
                   ) : (
                     <Text style={styles.stepIcon}>{step.icon}</Text>
                   )}
@@ -959,7 +996,7 @@ function StepProgressIndicator({
                   style={[
                     styles.stepLabel,
                     status === "current" && styles.stepLabelCurrent,
-                    status === "skipped" && styles.stepLabelSkipped,
+                    
                   ]}
                   numberOfLines={1}
                 >
