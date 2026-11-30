@@ -1,18 +1,91 @@
 import { API } from "@/services/api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
-
     Image,
     ScrollView,
     StyleSheet,
     Text,
+
     TouchableOpacity,
-    View,
+    View
 } from "react-native";
 
+
 import InspectionTable from "./InspectionTable";
+function PrivatePreviewImage({ path }: { path: any }) {
+    const [imageUri, setImageUri] = useState("");
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadImage = async () => {
+            if (!path) {
+                setImageUri("");
+                return;
+            }
+
+            // Newly selected image
+            if (typeof path === "object" && path.uri) {
+                setImageUri(path.uri);
+                return;
+            }
+
+            // Previously saved private image
+            if (typeof path === "string") {
+                try {
+                    const token = await AsyncStorage.getItem("token");
+
+                    const res = await API.get("/private-file-base64", {
+                        params: { path },
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                    });
+
+                    if (isMounted && res.data?.base64) {
+                        setImageUri(
+                            `data:${res.data.mime || "image/jpeg"};base64,${res.data.base64}`
+                        );
+                    }
+                } catch (error) {
+                    console.log("Private image loading failed:", error);
+                }
+            }
+        };
+
+        loadImage();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [path]);
+
+    if (!path) {
+        return (
+            <Text style={previewStyles.remarksText}>Not uploaded</Text>
+        );
+    }
+
+    return imageUri ? (
+        <Image
+            source={{ uri: imageUri }}
+            style={{
+                width: "100%",
+                height: 200,
+                marginTop: 10,
+                borderRadius: 8,
+                backgroundColor: "#f2f2f2",
+            }}
+            resizeMode="contain"
+        />
+    ) : (
+        <Text style={previewStyles.remarksText}>
+            Loading image...
+        </Text>
+    );
+}
 
 export default function PreviewForm({
     application,
@@ -37,6 +110,11 @@ export default function PreviewForm({
     const [estPhotoUri, setEstPhotoUri] = useState("");
     const [emplSignUri, setEmplSignUri] = useState("");
     const [inspectorSignUri, setInspectorSignUri] = useState("");
+    const [selectedSubmitAction, setSelectedSubmitAction] = useState<
+        "inspection_close" | "send_compliance"
+    >("inspection_close");
+
+    // const [complianceDirections, setComplianceDirections] = useState("");
 
 
 
@@ -108,7 +186,7 @@ export default function PreviewForm({
 
             <View style={previewStyles.card}>
                 <Row
-                    label="Selected Inspection Typs"
+                    label="Selected Inspection Types"
                     value={selectedTypes.join(", ").toUpperCase()}
                 />
             </View>
@@ -156,6 +234,22 @@ export default function PreviewForm({
                 )}
 
                 {/* ─── Establishment Photos ─── */}
+                {estPhotos.length > 0 && (
+                    <View style={{ marginTop: 12 }}>
+                        <Text style={previewStyles.subSectionTitle}>
+                            Establishment Photos
+                        </Text>
+
+                        {estPhotos.map((path, index) => (
+                            <View key={index} style={{ marginBottom: 12 }}>
+                                <Text style={previewStyles.label}>
+                                    Establishment Photo {index + 1}
+                                </Text>
+                                <PrivatePreviewImage path={path} />
+                            </View>
+                        ))}
+                    </View>
+                )}
 
             </Section>
 
@@ -252,22 +346,52 @@ export default function PreviewForm({
                 />
             )}
 
-            <TouchableOpacity
-                style={[
-                    previewStyles.submitButton,
-                    loading && { opacity: 0.7 },
-                ]}
-                onPress={onSubmit}
-                disabled={loading}
-            >
-                {loading ? (
-                    <ActivityIndicator color="#fff" />
-                ) : (
+            <View style={{ marginTop: 18, marginBottom: 24 }}>
+                <Text style={previewStyles.subSectionTitle}>Submission Action</Text>
+
+                <TouchableOpacity
+                    style={[
+                        previewStyles.submitButton,
+                        {
+                            backgroundColor:
+                                selectedSubmitAction === "inspection_close" ? "#1B5E20" : "#777",
+                        },
+                    ]}
+                    onPress={() => setSelectedSubmitAction("inspection_close")}
+                >
+                    <Text style={previewStyles.submitText}>Inspection Close</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={[
+                        previewStyles.submitButton,
+                        {
+                            backgroundColor:
+                                selectedSubmitAction === "send_compliance" ? "#1565C0" : "#777",
+                            marginTop: 10,
+                        },
+                    ]}
+                    onPress={() => setSelectedSubmitAction("send_compliance")}
+                >
                     <Text style={previewStyles.submitText}>
-                        Submit Inspection
+                        Send For Compliance
                     </Text>
-                )}
-            </TouchableOpacity>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={previewStyles.submitButton}
+                    disabled={loading}
+                    onPress={() => {
+                        onSubmit?.(selectedSubmitAction);
+                    }}
+                >
+                    {loading ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={previewStyles.submitText}>Continue to OTP</Text>
+                    )}
+                </TouchableOpacity>
+            </View>
         </ScrollView>
     );
 }
@@ -316,16 +440,16 @@ const COMBINED_CHECKLIST_PREVIEW = [
     },
     {
         title: "B. Safety and Health", fields: [
-            ["fire_extinguishers_available", "Fire extinguishers available and accessible"],
-            ["fire_exits_alarm_working", "Fire exits and alarm system working"],
+            ["fire_extinguishers_available", "re extinguishers available, within validity date and accessible"],
+            ["fire_exits_alarm_working", "Fire exits unobstructed and marked; alarm system working"],
             ["mock_drills_conducted", "Mock drills conducted and recorded"],
-            ["machinery_guards_in_place", "Machinery guards in place"],
+            ["machinery_guards_in_place", "Machinery adequately guarded; safety guards in place"],
             ["lifting_machines_tested", "Lifting machines / pressure vessels tested"],
             ["electrical_installations_safe", "Electrical installations safe"],
             ["ventilation_lighting_adequate", "Ventilation and lighting adequate"],
             ["hazardous_process_controls", "Hazardous process controls in place"],
-            ["ppe_provided_and_used", "PPE provided and used"],
-            ["safety_committee_constituted", "Safety committee constituted"],
+            ["ppe_provided_and_used", "PPE provided, in good condition and used"],
+            ["safety_committee_constituted", "Safety committee constituted (if required)"],
             ["safety_officer_appointed", "Safety officer appointed"],
             ["emergency_plan_displayed", "Emergency plan displayed"],
             ["first_aid_facility_available", "First-aid facility available"],
@@ -336,7 +460,7 @@ const COMBINED_CHECKLIST_PREVIEW = [
             ["safe_drinking_water_available", "Safe drinking water available"],
             ["toilet_facilities_available", "Toilet facilities available"],
             ["washing_bathing_facilities", "Washing and bathing facilities"],
-            ["canteen_available", "Canteen available"],
+            ["canteen_available", "Canteen available (if applicable)"],
             ["creche_available", "Creche available"],
             ["rest_room_available", "Rest room / shelter available"],
             ["migrant_accommodation_adequate", "Migrant worker accommodation adequate"],
@@ -566,7 +690,7 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "Contact Number and e-mail", value: data?.contact_number_email },
         { label: "Date of Commencement of business", value: data?.date_of_commencement },
         { label: "Opening and closing hours (under Sec-34)", value: data?.opening_and_closing_hours },
-        { label: "Certificate of Registration and Date of Registration (Obtained / Not obtained)", value: data?.certificate_registration_date },
+        { label: "Certificate of Registration/Intimation and Date of Registration/Intimation (Obtained / Not obtained) ", value: data?.certificate_registration_date },
         { label: "Registration Number", value: data?.registration_number },
         { label: "Certificate of Renewal of Registration under Sec-7 (Obtained / Not obtained)", value: data?.certificate_renewal_obtained },
         { label: "Whether Registration / Renewal Certificate displayed or not (under Sec-6)", value: data?.whether_certificate_displayed },
@@ -574,11 +698,11 @@ function ASEPreview({ data, onEdit }: any) {
 
     // ── Workplace Safety and Health Measures ──
     const safetyRows = [
-        { label: "Ensuring proper cleanliness in the workplace", value: data?.cleanliness_workplace_ase },
-        { label: "Providing adequate lighting in all work areas", value: data?.adequate_lighting_ase },
-        { label: "Maintaining proper ventilation to ensure a healthy working environment", value: data?.proper_ventilation_ase },
-        { label: "Taking necessary measures for prevention of fire, including safety arrangements and emergency preparedness", value: data?.fire_prevention_measures_ase },
-        { label: "Taking all necessary preventive measures to avoid accidents at the workplace", value: data?.accident_prevention_ase },
+        { label: "Ensuring proper cleanliness in the workplace (Section 12)", value: data?.cleanliness_workplace_ase },
+        { label: "Providing adequate lighting in all work areas (Section 12)", value: data?.adequate_lighting_ase },
+        { label: "Maintaining proper ventilation to ensure a healthy working environment (Section 12)", value: data?.proper_ventilation_ase },
+        { label: "Taking necessary measures for prevention of fire, including safety arrangements and emergency preparedness (Section 12)", value: data?.fire_prevention_measures_ase },
+        { label: "Taking all necessary preventive measures to avoid accidents at the workplace (Section 12)", value: data?.accident_prevention_ase },
         { label: "Drinking Water (Section 18)", value: data?.drinking_water_ase },
         { label: "Latrine & Urinal (Section 19)", value: data?.latrine_urinal_ase },
         { label: "First Aid (Section 19)", value: data?.first_aid_ase },
@@ -596,13 +720,25 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "Maintenance of registers against each employee (Section 25)", value: data?.maintenance_of_registers_ase },
         { label: "Whether annual return is submitted or not? (Section 26)", value: data?.whether_annual_rep_submitted_ase },
         { label: "Has any adolescent been employed?", value: data?.is_adolescent_employed_ase },
+        { label: "Intimation Obtained (Section 7)", value: data?.intimation_obtained_ase },
+        { label: "Overtime Wages Paid for Extra Working Hours (Section 14)", value: data?.overtime_wages_paid_ase },
+        { label: "Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)", value: data?.leaves_and_holidays_provided_ase },
+    ];
+
+    const womenNightShiftRows = [
+        { label: "Written Consent Taken", value: data?.women_written_consent_ase },
+        { label: "Women Security Guards Available", value: data?.women_security_guards_ase },
+        { label: "CCTV Available", value: data?.cctv_available_ase },
+        { label: "Transportation Provided", value: data?.transportation_provided_ase },
+        { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
     ];
 
     // ── Adolescent Worker Details ──
     const adolescents = data?.adolescent_details_ase || [];
 
     // ── Directions ──
-    const directions = data?.ase_directions || [];
+    const hasDirections = data?.has_directions_ase || ((data?.ase_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
+    const directions = hasDirections === "Yes" ? (data?.ase_directions || []) : [];
 
     return (
         <View style={previewStyles.card}>
@@ -615,13 +751,15 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Workplace Safety and Health Measures */}
             <Text style={previewStyles.subSectionTitle}>Workplace Safety and Health Measures</Text>
             <InspectionTable rows={safetyRows} />
-
             {/* Inspection Findings */}
             <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
             <InspectionTable rows={findingsRows} />
 
+            <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
+            <InspectionTable rows={womenNightShiftRows} />
+
             {/* Adolescent Worker Details */}
-            {adolescents.length > 0 && (
+            {data?.is_adolescent_employed_ase === "Yes" && adolescents.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
                     {adolescents.map((ado: any, idx: number) => (
@@ -630,10 +768,11 @@ function ASEPreview({ data, onEdit }: any) {
                             <Row label="Name of the adolescent" value={ado.name} />
                             <Row label="Address of the adolescent" value={ado.address} />
                             <Row label="Age of the adolescent" value={ado.age} />
-                            <Row
-                                label="Age proof (Upload document)"
-                                value={ado.age_proof_name || (ado.age_proof ? "Uploaded" : "-")}
-                            />
+                            <Text style={[previewStyles.label, { marginTop: 10 }]}>
+                                Age Proof Image
+                            </Text>
+
+                            <PrivatePreviewImage path={ado.age_proof} />
                             <Row label="Whether engaged in hazardous occupations" value={ado.hazardous_work} />
                             <Row label="Working hours" value={ado.working_hours} />
                             <Row label="Whether maintains register or not" value={ado.maintain_register} />
@@ -685,9 +824,10 @@ function ASEPreview({ data, onEdit }: any) {
             ]} />
 
             {/* Directions */}
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
             {directions.length > 0 && (
                 <>
-                    <Text style={previewStyles.subSectionTitle}>Directions</Text>
                     {directions.map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
@@ -711,6 +851,7 @@ function renderWorkerTable(data: any, prefix: string, showApprentice = false) {
         { key: "unskilled", label: "Unskilled" },
         { key: "semiskilled", label: "Semi-Skilled" },
         { key: "skilled", label: "Skilled" },
+        { key: "highly_skilled", label: "Highly Skilled" },
     ];
 
     return (
@@ -748,112 +889,116 @@ function renderWorkerTable(data: any, prefix: string, showApprentice = false) {
 
 // ─── Contract Labour Preview ─────────────────────────────────
 function ContractPreview({ data, onEdit }: any) {
-    // Workplace Safety
-    const safetyRows = [
-        { label: "Ensuring proper cleanliness in the workplace", value: data?.cleanliness_workplace_contract },
-        { label: "Providing adequate lighting in all work areas", value: data?.adequate_lighting_contract },
-        { label: "Maintaining proper ventilation", value: data?.proper_ventilation_contract },
-        { label: "Prevention of fire, safety arrangements and emergency preparedness", value: data?.fire_prevention_measures_contract },
-        { label: "Preventive measures to avoid accidents", value: data?.accident_prevention_contract },
+    const contractRows = [
+        { label: "Whether License obtained while executing contract work through contract labour [Section 47]", value: data?.whether_license_obtained },
+        { label: "Whether contract labour exceeds maximum number specified in licence [Section 48]", value: data?.whether_contract_labour_numbering },
+        { label: "Whether notices regarding rates of wages, hours of work, wage period etc. displayed [Section 31(1)]", value: data?.whether_notices_regarding_rates_of_wages },
+        { label: "Whether copy of displayed notices sent to Inspector [Section 31(2)]", value: data?.whether_copy_of_each_notice_displayed },
+        { label: "Whether electronic wage disbursement is maintained and intimated digitally to the Principal Employer with proof? [Section 55(2)]", value: data?.electronic_wage_disbursement_and_digital_intimation_contract },
+        { label: "Whether intimation of commencement/completion submitted within 30 days [Section 5(1)]", value: data?.whether_intimation_of_commencement },
+        { label: "Whether Yearly Return in Form X submitted [Section 33(d)]", value: data?.whether_half_yearly_return },
+        { label: "Whether contractor ensured payment of wages within prescribed time [Section 55(1)]", value: data?.whether_contractor_ensured_payment_of_wages },
+        { label: "Whether register of persons employed maintained [Section 33(a)]", value: data?.whether_register_of_person_maintained },
+        { label: "Whether wage register maintained [Section 33(a)]", value: data?.whether_wage_register_maintained },
+        { label: "Whether welfare facilities provided (water, latrine, washing) [Section 53]", value: data?.whether_welfare_facilities_regarding_drinking_water },
+        { label: "Whether creche facility provided [Section 53]", value: data?.whether_contractor_creche_facility },
+        { label: "Whether canteen facility provided when 100+ contract labour employed [Section 53]", value: data?.whether_contractor_provides_canteen_facility },
+        { label: "Whether rest rooms provided for night halt [Section 53]", value: data?.whether_contractor_prvides_rest_rooms },
+        { label: "Whether first aid facilities provided [Section 53]", value: data?.whether_first_aid_provided },
+        { label: "Whether Letter of Appointment issued to each worker [Section 6(1)(f)]", value: data?.issue_of_appointment_letters_contract },
+        { label: "Whether experience certificate issued on termination [Section 56]", value: data?.whether_contractor_issued_service_certificate },
+        { label: "Whether wage slips in Form XIX issued before wage disbursement [Section 33]", value: data?.whether_wage_slips_formxix_issued },
+        { label: "Whether safe workplace and machinery provided? [Section 6 and Section 18]", value: data?.safe_workplace_and_machinery_contract },
+        { label: "Whether PPE provided? [Section 82(d)]", value: data?.ppe_provided_contract },
+        { label: "Whether fire safety and emergency arrangement provided? [Section 80, 84(4)]", value: data?.fire_prevention_measures_contract },
+        { label: "Whether Safety instructions and training provided? [Section 6(2)(c)]", value: data?.safety_instructions_and_training_contract },
+        { label: "Whether proper cleanliness and hygiene is maintained at the workplace? [Section 23(2)(i)]", value: data?.cleanliness_workplace_contract },
+        { label: "Whether adequate lighting is provided in all work areas? [Section 23(2)(vii)]", value: data?.adequate_lighting_contract },
+        { label: "Whether proper ventilation and suitable temperature are maintained for a healthy working environment? [Section 23(2)(ii)]", value: data?.proper_ventilation_contract },
+        { label: "Whether Identity Cards have been issued to all contract workers? [Section 33(a)]", value: data?.issue_of_identity_card_contract },
+        { label: "Whether the establishment has obtained a valid Establishment Registration Certificate? [Section 3(3)]", value: data?.valid_establishment_registration_certificate_contract },
+        { label: "Whether the Contractor has intimated the Principal Employer upon receiving the Work Order? [Section 50(1)]", value: data?.contractor_work_order_intimation_to_principal_employer_contract },
+        { label: "Whether documentary proof (bank statements/NEFT records) of electronic wage payment is maintained? [Section 55(2)]", value: data?.electronic_wage_payment_documentary_proof_contract },
+        { label: "Whether leave and holiday registers are maintained in the prescribed format? [Section 32 and Section 33(a)(v)]", value: data?.leave_and_holiday_registers_maintained_contract },
+        { label: "Whether accident, injury, and dangerous occurrence records are properly maintained? [Section 10 and Section 33(a)(v)]", value: data?.accident_injury_dangerous_occurrence_records_contract },
+        { label: "Whether medical examination and health records of workers are maintained, where applicable? [Section 6(1)(c) and Section 85(c)]", value: data?.medical_examination_and_health_records_contract },
+        { label: "Has any adolescent been employed, and if so, are the specific registers maintained? [Section 32(1)(ii) and Section 33(a)(vi)]", value: data?.is_adolescent_employed_contract },
+        { label: "Whether wages paid at applicable rates? [Section 5 under Code on Wages, 2019]", value: data?.wages_paid_at_applicable_rates_contract },
+        { label: "Whether wages paid within prescribed time? [Section 17 under Code on Wages, 2019]", value: data?.wages_paid_within_prescribed_time_code_wages_contract },
+        { label: "Whether unauthorized/unlawful wage deductions happen? [Section 18 under Code on Wages, 2019]", value: data?.unauthorised_wage_deductions_contract },
+        { label: "Whether the establishment is registered and covered under EPFO and ESIC? [Section 3 read with the First Schedule]", value: data?.establishment_registered_and_covered_epfo_esic_contract },
+        { label: "Whether the construction workers are registered as beneficiaries under the BOCW Welfare Board? [Section 106]", value: data?.construction_workers_registered_bocw_welfare_board_contract },
     ];
 
-    // Inspection Findings
-    const findingsRows = [
-        { label: "1. Issue of appointment letters", value: data?.issue_of_appointment_letters_contract },
-        { label: "2. Issue of identity cards", value: data?.issue_of_identity_card_contract },
-        { label: "3. Issue of payslips", value: data?.issue_of_payslip_contract },
-        { label: "4. Applicability of ESIC", value: data?.applicable_of_ESIC_contract },
-        { label: "    Number of employees covered under ESIC", value: data?.ESIC_contract_no_of_empl },
-        { label: "5. Maintenance of registers against each employee", value: data?.maintenance_of_registers_contract },
-        { label: "6. Whether annual return is submitted", value: data?.whether_annual_rep_submitted_contract },
-        { label: "7. Has any adolescent been employed", value: data?.is_adolescent_employed_contract },
-    ];
-
-    // Contract Labour Act Provisions
-    const contractActRows = [
-        { label: "1. Whether License obtained while executing contract work [Section 47]", value: data?.whether_license_obtained },
-        { label: "2. Whether contract labour exceeds maximum number specified in licence [Section 48]", value: data?.whether_contract_labour_numbering },
-        { label: "3. Whether notices regarding rates of wages, hours of work, wage period etc. displayed [Section 31(1)]", value: data?.whether_notices_regarding_rates_of_wages },
-        { label: "4. Whether notice of Inspector's name & address displayed [Rule 81(i)]", value: data?.whether_notice_regarding_names },
-        { label: "5. Whether copy of displayed notices sent to Inspector [Section 31(2)]", value: data?.whether_copy_of_each_notice_displayed },
-        { label: "6. Whether wage period & disbursement notices informed digitally to Principal Employer [Section 55(2)]", value: data?.whether_notices_showing_wage_period },
-        { label: "7. Whether intimation of commencement/completion submitted within 30 days [Section 5(1)]", value: data?.whether_intimation_of_commencement },
-        { label: "8. Whether Yearly Return in Form X submitted [Section 33(d)]", value: data?.whether_half_yearly_return },
-        { label: "9. Whether authorised representative present during wage disbursement [Section 55(2)]", value: data?.whether_contractor_has_ensured_presence_of_representative },
-        { label: "10. Whether contractor ensured payment of wages within prescribed time [Section 55(2)]", value: data?.whether_contractor_ensured_payment_of_wages },
-        { label: "11. Whether register of persons employed maintained [Section 33(a)]", value: data?.whether_register_of_person_maintained },
-        { label: "12. Whether wage register maintained [Section 33(a)]", value: data?.whether_wage_register_maintained },
-        { label: "13. Whether signature/thumb impression obtained on wage register [Section 33(a)]", value: data?.whether_contractor_obtained_sig_thumb_impression },
-        { label: "14. Whether welfare facilities provided (water, latrine, washing) [Section 53]", value: data?.whether_welfare_facilities_regarding_drinking_water },
-        { label: "15. Whether creche facility provided when 20+ women employed [Section 53]", value: data?.whether_contractor_creche_facility },
-        { label: "16. Whether canteen facility provided when 100+ contract labour employed [Section 53]", value: data?.whether_contractor_provides_canteen_facility },
-        { label: "17. Whether rest rooms provided for night halt [Section 53]", value: data?.whether_contractor_prvides_rest_rooms },
-        { label: "18. Whether first aid facilities provided [Section 53]", value: data?.whether_first_aid_provided },
-        { label: "19. Whether employment id issued to each worker [Section 6(1)(f)]", value: data?.whether_contractor_issued_employment_card },
-        { label: "20. Whether employment card maintained up to date [Section 6(1)(f)]", value: data?.whether_date_maintained_in_employment_card },
-        { label: "21. Whether experience certificate issued on termination [Section 56]", value: data?.whether_contractor_issued_service_certificate },
-        { label: "22. Whether wage slips in Form XIX issued before wage disbursement [Section 33(c)]", value: data?.whether_wage_slips_formxix_issued },
-    ];
-
-    const adolescents = data?.adolescent_details_contract || [];
-    const directions = data?.contract_directions || [];
+    const adolescents = Array.isArray(data?.adolescent_details_contract) ? data.adolescent_details_contract : [];
+    console.log(adolescents);
+    const directions = Array.isArray(data?.contract_directions) ? data.contract_directions : [];
+    const hasDirections = data?.has_directions_contract || data?.contract_has_directions ||
+        (directions.some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
 
     return (
         <View style={previewStyles.card}>
             <Text style={previewStyles.sectionTitle}>Contract Labour Inspection Report</Text>
 
-            {/* Workplace Safety */}
-            <Text style={previewStyles.subSectionTitle}>Workplace Safety and Health Measures</Text>
-            <InspectionTable rows={safetyRows} />
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on The Contract Labour (Under Occupational Safety, Health and Working Conditions Code, 2020)
+            </Text>
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on The Contract Labour
+                (Under Occupational Safety, Health and Working Conditions Code, 2020)
+            </Text>
+            <InspectionTable rows={contractRows.slice(0, 33)} />
 
-            {/* Inspection Findings */}
-            <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
-            <InspectionTable rows={findingsRows} />
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on the Contract Labour
+                (under Code on Wages, 2019)
+            </Text>
+            <InspectionTable rows={contractRows.slice(33, 36)} />
 
-            {/* Adolescent Worker Details */}
-            {adolescents.length > 0 && (
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on the Contract Labour
+                (under Code on Social Security, 2020)
+            </Text>
+            <InspectionTable rows={contractRows.slice(36)} />
+
+            {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
-                    {adolescents.map((ado: any, idx: number) => (
-                        <View key={idx} style={previewStyles.nestedCard}>
-                            <Row label="Labour Office Intimation" value={ado.labour_office_intimation} />
-                            <Row label="Name" value={ado.name} />
-                            <Row label="Address" value={ado.address} />
-                            <Row label="Age" value={ado.age} />
-                            <Row label="Hazardous Work" value={ado.hazardous_work} />
-                            <Row label="Working Hours" value={ado.working_hours} />
-                            <Row label="Maintain Register" value={ado.maintain_register} />
-                            <Row label="Wage Amount" value={ado.wage_amount} />
-                            <Row
-                                label="Age Proof"
-                                value={
-                                    ado.age_proof
-                                        ? ado.age_proof.split("/").pop()
-                                        : "Not Uploaded"
-                                }
-                            />
-                        </View>
-                    ))}
+                    {adolescents.map((ado: any, idx: number) => {
+                        const proofName = typeof ado?.age_proof === "string"
+                            ? ado.age_proof.split("/").pop()
+                            : ado?.age_proof_name || ado?.age_proof?.name || "Not Uploaded";
+                        return (
+                            <View key={idx} style={previewStyles.nestedCard}>
+                                <Row label="Labour Office Intimation" value={ado.labour_office_intimation} />
+                                <Row label="Name" value={ado.name} />
+                                <Row label="Address" value={ado.address} />
+                                <Row label="Age" value={ado.age} />
+                                <Text style={[previewStyles.label, { marginTop: 10 }]}>
+                                    Age Proof Image
+                                </Text>
+
+                                <PrivatePreviewImage path={ado.age_proof} />
+                                <Row label="Hazardous Work" value={ado.hazardous_work} />
+                                <Row label="Working Hours" value={ado.working_hours} />
+                                <Row label="Maintain Register" value={ado.maintain_register} />
+                                <Row label="Wage Amount" value={ado.wage_amount} />
+                            </View>
+                        );
+                    })}
                 </>
             )}
 
-            {/* Contract Labour Act */}
-            <Text style={previewStyles.subSectionTitle}>
-                Inspection Report on The Contract Labour (Under Occupational Safety, Health and Working Conditions Code, 2000)
-            </Text>
-            <InspectionTable rows={contractActRows} />
-
-            {/* Directions */}
-            {directions.length > 0 && (
-                <>
-                    <Text style={previewStyles.subSectionTitle}>Directions</Text>
-                    {directions.map((dir: string, idx: number) => (
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
+            {hasDirections === "Yes" && directions.filter((dir: any) => String(dir ?? "").trim()).length > 0 && (
+                <View style={previewStyles.nestedCard}>
+                    {directions.filter((dir: any) => String(dir ?? "").trim()).map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
-                </>
+                </View>
             )}
 
-            {/* Additional Remarks */}
             <Text style={previewStyles.subSectionTitle}>Additional Remarks</Text>
             <Text style={previewStyles.remarksText}>{data?.additional_remarks2 || "-"}</Text>
 
@@ -867,6 +1012,54 @@ function ContractPreview({ data, onEdit }: any) {
 // ─── Minimum Wage Preview ────────────────────────────────────
 function MWPreview({ data, onEdit }: any) {
     // Minimum Wage Observations
+    const [payslipImages, setPayslipImages] = useState<Record<number, string>>({});
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadPayslipImages = async () => {
+            const token = await AsyncStorage.getItem("token");
+            const imageMap: Record<number, string> = {};
+
+            await Promise.all(
+                workers.map(async (worker: any, index: number) => {
+                    if (typeof worker.payslip === "string" && worker.payslip) {
+                        try {
+                            const res = await API.get("/private-file-base64", {
+                                params: { path: worker.payslip },
+                                headers: {
+                                    Authorization: `Bearer ${token}`,
+                                },
+                            });
+
+                            if (res.data?.base64) {
+                                imageMap[index] =
+                                    `data:${res.data.mime || "image/jpeg"};base64,${res.data.base64}`;
+                            }
+                        } catch (error) {
+                            console.log("Payslip image loading failed:", index, error);
+                        }
+                    } else if (
+                        worker.payslip &&
+                        typeof worker.payslip === "object" &&
+                        worker.payslip.uri
+                    ) {
+                        imageMap[index] = worker.payslip.uri;
+                    }
+                })
+            );
+
+            if (isMounted) {
+                setPayslipImages(imageMap);
+            }
+        };
+
+        loadPayslipImages();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [data?.workers_detail_mw]);
     const mwObsRows = [
         { label: "1. Issue of appointment letters", value: data?.issue_of_appointment_letters_mw },
         { label: "2. Issue of identity cards", value: data?.issue_of_identity_card_mw },
@@ -884,7 +1077,7 @@ function MWPreview({ data, onEdit }: any) {
         { label: "2. Whether Register of wages maintained? [Section 50]", value: data?.whether_register_of_wages_maintained },
         { label: "3. Whether fine and deductions are recorded in appropriate register/form? [Section 50]", value: data?.whether_fine_deductions_recorded_appropriately },
         { label: "4. Whether Wage Slips in prescribed form are being issued and signature/thumb impression taken? [Section 50(3)]", value: data?.whether_wage_slips_prescribed },
-        { label: "5. Whether Annual Return in Form III submitted before 1st February? [Section 67(2)zc]", value: data?.whether_annual_return_form3_submitted },
+        { label: "5. Whether Wages are paid on time (under section 17 of the Code on wages)", value: data?.whether_annual_return_form3_submitted },
         { label: "6. Number of employees where wages were paid after statutory time limit [Section 50]", value: data?.no_of_employees_paid_after_statutory },
         { label: "7. Whether Overtime Register of workers maintained? [Section 50]", value: data?.whether_overtime_registered },
         { label: "8. Number of cases where overtime wages were not paid as per Rule 25", value: data?.number_of_cases_where_overtime_wages_not_paid },
@@ -899,20 +1092,76 @@ function MWPreview({ data, onEdit }: any) {
         { label: "1. Whether Register of fines has been maintained? [Section 50]", value: data?.whether_register_fines_maintained },
         { label: "2. Whether Register of Deduction for damage or loss has been maintained? [Section 50]", value: data?.whether_register_deduction_for_damage_maintained },
         { label: "3. Whether Register of wages has been maintained? [Section 50]", value: data?.whether_register_fines_maintained_rule5 },
-        { label: "4. Whether wages are paid on time? [Section 17]", value: data?.whether_wages_paid_on_time },
-        { label: "5. Whether employees are paid salaries/wages in their bank accounts? [Section 15]", value: data?.whether_salaries_paid_in_their_bank_accounts },
-        { label: "6. Whether Annual Return submitted in Form IV? [Section 67(2)zc]", value: data?.whether_annual_return_submitted_rule17 },
+        { label: "4. Whether employees are paid salaries/wages in their bank accounts? [Section 15]", value: data?.whether_salaries_paid_in_their_bank_accounts },
     ];
 
     // Section C: Equal Remuneration
     const sectionCRows = [
-        { label: "1. Whether employer pays equal remuneration to men and women workers for the same work?", value: data?.whether_equal_renumeration_paid_men_women_workers },
-        { label: "2. Whether register is maintained by the employer? (Section 8 of the Act)", value: data?.whether_register_maintained_by_employes_section8 },
+        { label: "1. Whether employer pays equal remuneration to men and women workers for the same work or work of a similar nature? Under section 3 of the code on wages", value: data?.whether_equal_renumeration_paid_men_women_workers },
     ];
 
-    const adolescents = data?.adolescent_details_minimumwage || [];
+    const adolescents = Array.isArray(data?.adolescent_details_minimumwage)
+        ? data.adolescent_details_minimumwage
+        : [];
+
     const workers = data?.workers_detail_mw || [];
-    const directions = data?.minimumwage_directions || [];
+
+    const [ageProofImages, setAgeProofImages] = useState<Record<number, string>>({});
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadAgeProofImages = async () => {
+            const token = await AsyncStorage.getItem("token");
+            const imageMap: Record<number, string> = {};
+
+            await Promise.all(
+                adolescents.map(async (ado: any, index: number) => {
+                    if (typeof ado.age_proof === "string" && ado.age_proof) {
+                        try {
+                            const res = await API.get("/private-file-base64", {
+                                params: { path: ado.age_proof },
+                                headers: {
+                                    Authorization: `Bearer ${token}`,
+                                },
+                            });
+
+                            if (res.data?.base64) {
+                                imageMap[index] =
+                                    `data:${res.data.mime || "image/jpeg"};base64,${res.data.base64}`;
+                            }
+                        } catch (error) {
+                            console.log("Age proof loading failed:", index, error);
+                        }
+                    } else if (
+                        ado.age_proof &&
+                        typeof ado.age_proof === "object" &&
+                        ado.age_proof.uri
+                    ) {
+                        imageMap[index] = ado.age_proof.uri;
+                    }
+                })
+            );
+
+            if (isMounted) {
+                setAgeProofImages(imageMap);
+            }
+        };
+
+        loadAgeProofImages();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [data?.adolescent_details_minimumwage]);
+    const hasDirections =
+        data?.has_directions_minimumwage ||
+        data?.minimumwage_has_directions ||
+        ((data?.minimumwage_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
+    const directions = hasDirections === "Yes"
+        ? (Array.isArray(data?.minimumwage_directions) ? data.minimumwage_directions : [])
+            .filter((item: any) => String(item ?? "").trim())
+        : [];
 
     // Employee count helpers
     const renderEmployeeTable = (title: string, prefix: string) => (
@@ -949,20 +1198,62 @@ function MWPreview({ data, onEdit }: any) {
             <InspectionTable rows={mwObsRows} />
 
             {/* Adolescent Worker Details */}
-            {adolescents.length > 0 && (
+            {data?.is_adolescent_employed_mw === "Yes" && adolescents.length > 0 && (
                 <>
-                    <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
+                    <Text style={previewStyles.subSectionTitle}>
+                        Adolescent Worker Details
+                    </Text>
+
                     {adolescents.map((ado: any, idx: number) => (
                         <View key={idx} style={previewStyles.nestedCard}>
-                            <Row label="Labour Office Intimation" value={ado.labour_office_intimation} />
+                            <Row
+                                label="Labour Office Intimation"
+                                value={ado.labour_office_intimation}
+                            />
                             <Row label="Name" value={ado.name} />
                             <Row label="Address" value={ado.address} />
                             <Row label="Age" value={ado.age} />
-                            <Row label="Hazardous Work" value={ado.hazardous_work} />
-                            <Row label="Working Hours" value={ado.working_hours} />
-                            <Row label="Maintain Register" value={ado.maintain_register} />
-                            <Row label="Wage Amount" value={ado.wage_amount} />
-                            <Row label="Age Proof" value={ado.age_proof ? "Uploaded" : "Not uploaded"} />
+
+                            <Text style={[previewStyles.label, { marginTop: 10 }]}>
+                                Age Proof Image
+                            </Text>
+
+                            {ageProofImages[idx] ? (
+                                <Image
+                                    source={{ uri: ageProofImages[idx] }}
+                                    style={{
+                                        width: "100%",
+                                        height: 200,
+                                        marginTop: 10,
+                                        borderRadius: 8,
+                                        backgroundColor: "#f2f2f2",
+                                    }}
+                                    resizeMode="contain"
+                                />
+                            ) : (
+                                <Text style={previewStyles.remarksText}>
+                                    {ado.age_proof
+                                        ? "Loading age proof image..."
+                                        : "Not uploaded"}
+                                </Text>
+                            )}
+
+                            <Row
+                                label="Hazardous Work"
+                                value={ado.hazardous_work}
+                            />
+                            <Row
+                                label="Working Hours"
+                                value={ado.working_hours}
+                            />
+                            <Row
+                                label="Maintain Register"
+                                value={ado.maintain_register}
+                            />
+                            <Row
+                                label="Wage Amount"
+                                value={ado.wage_amount}
+                            />
                         </View>
                     ))}
                 </>
@@ -995,36 +1286,54 @@ function MWPreview({ data, onEdit }: any) {
             {/* Individual Workers */}
             {workers.length > 0 && (
                 <>
-                    <Text style={previewStyles.subSectionTitle}>Individual Workers</Text>
-                    <View style={{ marginBottom: 12 }}>
-                        <View style={previewStyles.tableRow}>
-                            <Text style={[previewStyles.tableCell, previewStyles.tableCellHeader]}>Name</Text>
-                            <Text style={[previewStyles.tableCell, previewStyles.tableCellHeader]}>Designation</Text>
-                            <Text style={[previewStyles.tableCell, previewStyles.tableCellHeader]}>DOJ</Text>
-                            <Text style={[previewStyles.tableCell, previewStyles.tableCellHeader]}>Wages</Text>
-                            <Text style={[previewStyles.tableCell, previewStyles.tableCellHeader]}>Payslip</Text>
+                    <Text style={previewStyles.subSectionTitle}>
+                        Individual Workers
+                    </Text>
+
+                    {workers.map((w: any, idx: number) => (
+                        <View key={idx} style={previewStyles.nestedCard}>
+                            <Row label="Name" value={w.name} />
+                            <Row label="Designation" value={w.designation} />
+                            <Row label="Date of Joining" value={w.doj} />
+                            <Row label="Wages" value={w.wages} />
+
+                            <Text style={[previewStyles.label, { marginTop: 10 }]}>
+                                Payslip Image
+                            </Text>
+
+                            {payslipImages[idx] ? (
+                                <Image
+                                    source={{ uri: payslipImages[idx] }}
+                                    style={{
+                                        width: "100%",
+                                        height: 200,
+                                        marginTop: 10,
+                                        borderRadius: 8,
+                                        backgroundColor: "#f2f2f2",
+                                    }}
+                                    resizeMode="contain"
+                                />
+                            ) : (
+                                <Text style={previewStyles.remarksText}>
+                                    {w.payslip ? "Loading payslip image..." : "Not uploaded"}
+                                </Text>
+                            )}
                         </View>
-                        {workers.map((w: any, idx: number) => (
-                            <View key={idx} style={previewStyles.tableRow}>
-                                <Text style={previewStyles.tableCell}>{w.name || "-"}</Text>
-                                <Text style={[previewStyles.tableCell, previewStyles.tableCellCenter]}>{w.designation || "-"}</Text>
-                                <Text style={[previewStyles.tableCell, previewStyles.tableCellCenter]}>{w.doj || "-"}</Text>
-                                <Text style={[previewStyles.tableCell, previewStyles.tableCellCenter]}>{w.wages || "-"}</Text>
-                                <Text style={[previewStyles.tableCell, previewStyles.tableCellCenter]}>{w.payslip ? "Uploaded" : "Not uploaded"}</Text>
-                            </View>
-                        ))}
-                    </View>
+                    ))}
                 </>
             )}
 
             {/* Directions */}
-            {directions.length > 0 && (
-                <>
-                    <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <Text style={previewStyles.subSectionTitle}>Directions</Text>
+            <InspectionTable rows={[
+                { label: "Is there any directions to be mentioned?", value: hasDirections || "-" },
+            ]} />
+            {hasDirections === "Yes" && directions.length > 0 && (
+                <View style={{ marginBottom: 10 }}>
                     {directions.map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
-                </>
+                </View>
             )}
 
             {/* Additional Remarks */}
@@ -1280,5 +1589,28 @@ const previewStyles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: "#ddd",
+    },
+    previewActions: {
+        marginTop: 16,
+        marginBottom: 24,
+        gap: 10,
+    },
+
+    inspectionCloseButton: {
+        backgroundColor: "#f0ad4e",
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    complianceButton: {
+        backgroundColor: "#28a745",
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
     },
 });

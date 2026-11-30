@@ -22,6 +22,7 @@ export default function CommonForm({
   application,
   common,
   eodbCommon,
+  eodbAse,
   user,
   onSave,
   gpsAcquiring,
@@ -31,6 +32,7 @@ export default function CommonForm({
   application: any;
   common: any;
   eodbCommon: any;
+  eodbAse: any;
   user: any;
   onSave: (formData: any) => Promise<any>;
   gpsAcquiring?: boolean;
@@ -70,11 +72,13 @@ export default function CommonForm({
     common?.common_data?.establishment?.district ||
     eodbCommon?.establishment?.district ||
     "";
+   
 
   const normalizedDistrict =
-    districtValue === "Kamrup Metro"
-      ? "Kamrup Metropolitan"
-      : districtValue;
+    districtValue?.toLowerCase() === "kamrup metro"
+        ? "Kamrup Metropolitan"
+        : districtValue;
+
 
   const [district, setDistrict] = useState(normalizedDistrict);
   const [wardNo, setWardNo] = useState(common?.common_data?.establishment?.ward_no || "");
@@ -111,6 +115,17 @@ export default function CommonForm({
   const [inspectorSignPath] = useState(
     common?.common_data?.files?.inspector_sign || user?.signature || "",
   );
+
+  const numberOfWorkers = Number(
+    eodbAse?.no_of_employees || 0
+  );
+
+
+  const isMoreThan9Workers = numberOfWorkers > 9;
+  useEffect(() => {
+    setCombined(isMoreThan9Workers);
+    setAse(!isMoreThan9Workers);
+  }, [isMoreThan9Workers]);
 
   const [gpsStatus, setGpsStatus] = useState<"idle" | "waiting" | "success" | "failed" | "no_gps_in_photo">("idle");
   useEffect(() => {
@@ -759,14 +774,18 @@ export default function CommonForm({
       {getFieldError("submission_location") ? <Text style={styles.fieldError}>{getFieldError("submission_location")}</Text> : null} */}
 
       <Text style={styles.heading}>Inspection Types <Text style={styles.required}>*</Text></Text>
-      <View style={[styles.switchRow, hasFieldError("form_selector") && styles.switchRowError]}>
-        <Text>Combined Inspection</Text>
-        <Switch value={combined} onValueChange={setCombined} />
-      </View>
-      <View style={[styles.switchRow, hasFieldError("form_selector") && styles.switchRowError]}>
-        <Text>ASE</Text>
-        <Switch value={ase} onValueChange={setAse} />
-      </View>
+
+      {isMoreThan9Workers ? (
+        <View style={styles.switchRow}>
+          <Text>Combined Inspection</Text>
+          <Switch value={true} disabled={true} />
+        </View>
+      ) : (
+        <View style={styles.switchRow}>
+          <Text>ASE</Text>
+          <Switch value={true} disabled={true} />
+        </View>
+      )}
       <View style={[styles.switchRow, hasFieldError("form_selector") && styles.switchRowError]}>
         <Text>Contract Labour</Text>
         <Switch value={contract} onValueChange={setContract} />

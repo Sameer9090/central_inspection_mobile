@@ -3,15 +3,16 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import PrivateFileImage from "../PrivateFileImage";
 
 // ============================================
 // REUSABLE COMPONENTS
@@ -176,9 +177,8 @@ const TextInputField = ({
 );
 
 // ============================================
-// MAIN COMPONENT
-// ============================================
-
+// CONTRACT LABOUR INSPECTION FORM
+// The field names and inspection provisions below follow the supplied Blade form.
 export default function ContractLabourForm({
   inspectionContract,
   user,
@@ -196,299 +196,266 @@ export default function ContractLabourForm({
   sectionsStatus?: Record<string, boolean>;
   referenceNumber?: string;
 }) {
-  // ===== SECTION 1: Workplace Safety and Health Measures =====
-  const [cleanlinessWorkplace, setCleanlinessWorkplace] = useState(
-    inspectionContract?.cleanliness_workplace_contract === "Yes"
-  );
-  const [adequateLighting, setAdequateLighting] = useState(
-    inspectionContract?.adequate_lighting_contract === "Yes"
-  );
-  const [properVentilation, setProperVentilation] = useState(
-    inspectionContract?.proper_ventilation_contract === "Yes"
-  );
-  const [firePreventionMeasures, setFirePreventionMeasures] = useState(
-    inspectionContract?.fire_prevention_measures_contract === "Yes"
-  );
-  const [accidentPrevention, setAccidentPrevention] = useState(
-    inspectionContract?.accident_prevention_contract === "Yes"
-  );
-
-  // ===== SECTION 2: Inspection Criteria Table =====
-  const [issueOfAppointmentLetters, setIssueOfAppointmentLetters] = useState(
-    inspectionContract?.issue_of_appointment_letters_contract || ""
-  );
-  const [issueOfIdentityCard, setIssueOfIdentityCard] = useState(
-    inspectionContract?.issue_of_identity_card_contract || ""
-  );
-  const [issueOfPayslip, setIssueOfPayslip] = useState(
-    inspectionContract?.issue_of_payslip_contract || ""
-  );
-  const [applicableOfESIC, setApplicableOfESIC] = useState(
-    inspectionContract?.applicable_of_ESIC_contract || ""
-  );
-  const [esicNoOfEmpl, setEsicNoOfEmpl] = useState(
-    inspectionContract?.ESIC_contract_no_of_empl || ""
-  );
-  const [maintenanceOfRegisters, setMaintenanceOfRegisters] = useState(
-    inspectionContract?.maintenance_of_registers_contract || ""
-  );
-  const [annualRepSubmitted, setAnnualRepSubmitted] = useState(
-    inspectionContract?.whether_annual_rep_submitted_contract || ""
-  );
-  const [isAdolescentEmployed, setIsAdolescentEmployed] = useState(
-    inspectionContract?.is_adolescent_employed_contract || ""
-  );
-
-  // ===== SECTION 3: Adolescent Worker Details =====
-  const [adolescentDetails, setAdolescentDetails] = useState(
-    inspectionContract?.adolescent_details_contract || [
-      {
-        labour_office_intimation: "",
-        name: "",
-        address: "",
-        age: "",
-        age_proof: null,
-        age_proof_name: "",
-        hazardous_work: "",
-        working_hours: "",
-        maintain_register: "",
-        wage_amount: "",
-      },
-    ]
-  );
-
-  const addAdolescent = () => {
-    setAdolescentDetails([
-      ...adolescentDetails,
-      {
-        labour_office_intimation: "",
-        name: "",
-        address: "",
-        age: "",
-        age_proof: null,
-        age_proof_name: "",
-        hazardous_work: "",
-        working_hours: "",
-        maintain_register: "",
-        wage_amount: "",
-      },
-    ]);
-  };
-
-  const removeAdolescent = (index: number) => {
-    if (adolescentDetails.length > 1) {
-      setAdolescentDetails(adolescentDetails.filter((_, i) => i !== index));
+  const yesNoOptions = ["Yes", "No"];
+  const provisionFields = [
+    {
+      "key": "whether_license_obtained",
+      "label": "Whether License obtained while executing contract work through contract labour [Section 47]"
+    },
+    {
+      "key": "whether_contract_labour_numbering",
+      "label": "Whether contract labour exceeds maximum number specified in licence [Section 48]"
+    },
+    {
+      "key": "whether_notices_regarding_rates_of_wages",
+      "label": "Whether notices regarding rates of wages, hours of work, wage period etc. displayed [Section 31(1)]"
+    },
+    {
+      "key": "whether_copy_of_each_notice_displayed",
+      "label": "Whether copy of displayed notices sent to Inspector [Section 31(2)]"
+    },
+    {
+      "key": "electronic_wage_disbursement_and_digital_intimation_contract",
+      "label": "Whether electronic wage disbursement is maintained and intimated digitally to the Principal Employer with proof? [Section 55(2)]"
+    },
+    {
+      "key": "whether_intimation_of_commencement",
+      "label": "Whether intimation of commencement/completion submitted within 30 days [Section 5(1)]"
+    },
+    {
+      "key": "whether_half_yearly_return",
+      "label": "Whether Yearly Return in Form X submitted [Section 33(d)]"
+    },
+    {
+      "key": "whether_contractor_ensured_payment_of_wages",
+      "label": "Whether contractor ensured payment of wages within prescribed time [Section 55(1)]"
+    },
+    {
+      "key": "whether_register_of_person_maintained",
+      "label": "Whether register of persons employed maintained [Section 33(a)]"
+    },
+    {
+      "key": "whether_wage_register_maintained",
+      "label": "Whether wage register maintained [Section 33(a)]"
+    },
+    {
+      "key": "whether_welfare_facilities_regarding_drinking_water",
+      "label": "Whether welfare facilities provided (water, latrine, washing) [Section 53]"
+    },
+    {
+      "key": "whether_contractor_creche_facility",
+      "label": "Whether creche facility provided [Section 53]"
+    },
+    {
+      "key": "whether_contractor_provides_canteen_facility",
+      "label": "Whether canteen facility provided when 100+ contract labour employed [Section 53]"
+    },
+    {
+      "key": "whether_contractor_prvides_rest_rooms",
+      "label": "Whether rest rooms provided for night halt [Section 53]"
+    },
+    {
+      "key": "whether_first_aid_provided",
+      "label": "Whether first aid facilities provided [Section 53]"
+    },
+    {
+      "key": "issue_of_appointment_letters_contract",
+      "label": "Whether Letter of Appointment issued to each worker [Section 6(1)(f)]"
+    },
+    {
+      "key": "whether_contractor_issued_service_certificate",
+      "label": "Whether experience certificate issued on termination [Section 56]"
+    },
+    {
+      "key": "whether_wage_slips_formxix_issued",
+      "label": "Whether wage slips in Form XIX issued before wage disbursement [Section 33]"
+    },
+    {
+      "key": "safe_workplace_and_machinery_contract",
+      "label": "Whether safe workplace and machinery provided? [Section 6 and Section 18]"
+    },
+    {
+      "key": "ppe_provided_contract",
+      "label": "Whether PPE provided? [Section 82(d)]"
+    },
+    {
+      "key": "fire_prevention_measures_contract",
+      "label": "Whether fire safety and emergency arrangement provided? [Section 80, 84(4)]"
+    },
+    {
+      "key": "safety_instructions_and_training_contract",
+      "label": "Whether Safety instructions and training provided? [Section 6(2)(c)]"
+    },
+    {
+      "key": "cleanliness_workplace_contract",
+      "label": "Whether proper cleanliness and hygiene is maintained at the workplace? [Section 23(2)(i)]"
+    },
+    {
+      "key": "adequate_lighting_contract",
+      "label": "Whether adequate lighting is provided in all work areas? [Section 23(2)(vii)]"
+    },
+    {
+      "key": "proper_ventilation_contract",
+      "label": "Whether proper ventilation and suitable temperature are maintained for a healthy working environment? [Section 23(2)(ii)]"
+    },
+    {
+      "key": "issue_of_identity_card_contract",
+      "label": "Whether Identity Cards have been issued to all contract workers? [Section 33(a)]"
+    },
+    {
+      "key": "valid_establishment_registration_certificate_contract",
+      "label": "Whether the establishment has obtained a valid Establishment Registration Certificate? [Section 3(3)]"
+    },
+    {
+      "key": "contractor_work_order_intimation_to_principal_employer_contract",
+      "label": "Whether the Contractor has intimated the Principal Employer upon receiving the Work Order? [Section 50(1)]"
+    },
+    {
+      "key": "electronic_wage_payment_documentary_proof_contract",
+      "label": "Whether documentary proof (bank statements/NEFT records) of electronic wage payment is maintained? [Section 55(2)]"
+    },
+    {
+      "key": "leave_and_holiday_registers_maintained_contract",
+      "label": "Whether leave and holiday registers are maintained in the prescribed format? [Section 32 and Section 33(a)(v)]"
+    },
+    {
+      "key": "accident_injury_dangerous_occurrence_records_contract",
+      "label": "Whether accident, injury, and dangerous occurrence records are properly maintained? [Section 10 and Section 33(a)(v)]"
+    },
+    {
+      "key": "medical_examination_and_health_records_contract",
+      "label": "Whether medical examination and health records of workers are maintained, where applicable? [Section 6(1)(c) and Section 85(c)]"
+    },
+    {
+      "key": "is_adolescent_employed_contract",
+      "label": "Has any adolescent been employed, and if so, are the specific registers maintained? [Section 32(1)(ii) and Section 33(a)(vi)]"
+    },
+    {
+      "key": "wages_paid_at_applicable_rates_contract",
+      "label": "Whether wages paid at applicable rates? [Section 5 under Code on Wages, 2019]"
+    },
+    {
+      "key": "wages_paid_within_prescribed_time_code_wages_contract",
+      "label": "Whether wages paid within prescribed time? [Section 17 under Code on Wages, 2019]"
+    },
+    {
+      "key": "unauthorised_wage_deductions_contract",
+      "label": "Whether unauthorized/unlawful wage deductions happen? [Section 18 under Code on Wages, 2019]"
+    },
+    {
+      "key": "establishment_registered_and_covered_epfo_esic_contract",
+      "label": "Whether the establishment is registered and covered under EPFO and ESIC? [Section 3 read with the First Schedule]"
+    },
+    {
+      "key": "construction_workers_registered_bocw_welfare_board_contract",
+      "label": "Whether the construction workers are registered as beneficiaries under the BOCW Welfare Board? [Section 106]"
     }
+  ];
+
+  const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    provisionFields.forEach(({ key }) => {
+      initial[key] = inspectionContract?.[key] || "";
+    });
+    return initial;
+  });
+
+  const [adolescentDetails, setAdolescentDetails] = useState<any[]>(
+    inspectionContract?.adolescent_details_contract?.length
+      ? inspectionContract.adolescent_details_contract
+      : [{
+        labour_office_intimation: "", name: "", address: "", age: "",
+        age_proof: null, age_proof_name: "", hazardous_work: "",
+        working_hours: "", maintain_register: "", wage_amount: "",
+      }]
+  );
+  const [hasDirections, setHasDirections] = useState(() => {
+    const saved = inspectionContract?.has_directions_contract;
+    if (saved) return saved;
+    const existing = inspectionContract?.contract_directions;
+    return Array.isArray(existing) && existing.some((v: string) => !!v.trim()) ? "Yes" : "";
+  });
+  const [directions, setDirections] = useState<string[]>(
+    Array.isArray(inspectionContract?.contract_directions) && inspectionContract.contract_directions.length
+      ? inspectionContract.contract_directions
+      : [""]
+  );
+  const [additionalRemarks, setAdditionalRemarks] = useState(
+    inspectionContract?.additional_remarks2 || ""
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const updateAnswer = (key: string, value: string) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
   const updateAdolescent = (index: number, field: string, value: any) => {
-    setAdolescentDetails(prev => {
-      const updated = [...prev];
-      updated[index] = {
-        ...updated[index],
-        [field]: value,
-      };
-      return updated;
-    });
+    setAdolescentDetails((prev) => prev.map((item, i) =>
+      i === index ? { ...item, [field]: value } : item
+    ));
   };
+
+  const addAdolescent = () => setAdolescentDetails((prev) => [
+    ...prev,
+    {
+      labour_office_intimation: "", name: "", address: "", age: "",
+      age_proof: null, age_proof_name: "", hazardous_work: "",
+      working_hours: "", maintain_register: "", wage_amount: "",
+    },
+  ]);
+
+  const removeAdolescent = (index: number) =>
+    setAdolescentDetails((prev) => prev.filter((_, i) => i !== index));
 
   const pickAgeProofDocument = async (index: number) => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: "*/*",
+        type: "image/*",
         copyToCacheDirectory: true,
+        multiple: false,
       });
 
-      if (!result.canceled) {
-        const file = result.assets[0];
+      if (result.canceled || !result.assets?.[0]) return;
 
-        setAdolescentDetails(prev => {
-          const updated = [...prev];
+      const file = result.assets[0];
 
-          updated[index] = {
-            ...updated[index],
-            age_proof: {
-              uri: file.uri,
-              name: file.name,
-              type: file.mimeType || "application/octet-stream",
-              size: file.size,
-            },
-            age_proof_name: file.name,
-          };
-
-          return updated;
-        });
-
-        console.log("Selected file:", file);
+      if (!file.mimeType?.startsWith("image/")) {
+        Alert.alert("Invalid File", "Please select an image only.");
+        return;
       }
-    } catch (err) {
-      Alert.alert("Error", "Failed to pick document");
+
+      updateAdolescent(index, "age_proof", {
+        uri: file.uri,
+        name: file.name,
+        type: file.mimeType || "image/jpeg",
+        size: file.size,
+      });
+
+      updateAdolescent(index, "age_proof_name", file.name);
+    } catch (error) {
+      Alert.alert("Error", "Failed to select image.");
     }
   };
 
-  // ===== SECTION 4: Contract Labour Provisions Table =====
-  const [whetherLicenseObtained, setWhetherLicenseObtained] = useState(
-    inspectionContract?.whether_license_obtained || ""
-  );
-  const [whetherContractLabourNumbering, setWhetherContractLabourNumbering] = useState(
-    inspectionContract?.whether_contract_labour_numbering || ""
-  );
-  const [whetherNoticesRegardingRatesOfWages, setWhetherNoticesRegardingRatesOfWages] = useState(
-    inspectionContract?.whether_notices_regarding_rates_of_wages || ""
-  );
-  const [whetherNoticeRegardingNames, setWhetherNoticeRegardingNames] = useState(
-    inspectionContract?.whether_notice_regarding_names || ""
-  );
-  const [whetherCopyOfEachNoticeDisplayed, setWhetherCopyOfEachNoticeDisplayed] = useState(
-    inspectionContract?.whether_copy_of_each_notice_displayed || ""
-  );
-  const [whetherNoticesShowingWagePeriod, setWhetherNoticesShowingWagePeriod] = useState(
-    inspectionContract?.whether_notices_showing_wage_period || ""
-  );
-  const [whetherIntimationOfCommencement, setWhetherIntimationOfCommencement] = useState(
-    inspectionContract?.whether_intimation_of_commencement || ""
-  );
-  const [whetherHalfYearlyReturn, setWhetherHalfYearlyReturn] = useState(
-    inspectionContract?.whether_half_yearly_return || ""
-  );
-  const [whetherContractorHasEnsuredPresenceOfRepresentative, setWhetherContractorHasEnsuredPresenceOfRepresentative] = useState(
-    inspectionContract?.whether_contractor_has_ensured_presence_of_representative || ""
-  );
-  const [whetherContractorEnsuredPaymentOfWages, setWhetherContractorEnsuredPaymentOfWages] = useState(
-    inspectionContract?.whether_contractor_ensured_payment_of_wages || ""
-  );
-  const [whetherRegisterOfPersonMaintained, setWhetherRegisterOfPersonMaintained] = useState(
-    inspectionContract?.whether_register_of_person_maintained || ""
-  );
-  const [whetherWageRegisterMaintained, setWhetherWageRegisterMaintained] = useState(
-    inspectionContract?.whether_wage_register_maintained || ""
-  );
-  const [whetherContractorObtainedSigThumbImpression, setWhetherContractorObtainedSigThumbImpression] = useState(
-    inspectionContract?.whether_contractor_obtained_sig_thumb_impression || ""
-  );
-  const [whetherWelfareFacilitiesRegardingDrinkingWater, setWhetherWelfareFacilitiesRegardingDrinkingWater] = useState(
-    inspectionContract?.whether_welfare_facilities_regarding_drinking_water || ""
-  );
-  const [whetherContractorCrecheFacility, setWhetherContractorCrecheFacility] = useState(
-    inspectionContract?.whether_contractor_creche_facility || ""
-  );
-  const [whetherContractorProvidesCanteenFacility, setWhetherContractorProvidesCanteenFacility] = useState(
-    inspectionContract?.whether_contractor_provides_canteen_facility || ""
-  );
-  const [whetherContractorProvidesRestRooms, setWhetherContractorProvidesRestRooms] = useState(
-    inspectionContract?.whether_contractor_prvides_rest_rooms || ""
-  );
-  const [whetherFirstAidProvided, setWhetherFirstAidProvided] = useState(
-    inspectionContract?.whether_first_aid_provided || ""
-  );
-  const [whetherContractorIssuedEmploymentCard, setWhetherContractorIssuedEmploymentCard] = useState(
-    inspectionContract?.whether_contractor_issued_employment_card || ""
-  );
-  const [whetherDateMaintainedInEmploymentCard, setWhetherDateMaintainedInEmploymentCard] = useState(
-    inspectionContract?.whether_date_maintained_in_employment_card || ""
-  );
-  const [whetherContractorIssuedServiceCertificate, setWhetherContractorIssuedServiceCertificate] = useState(
-    inspectionContract?.whether_contractor_issued_service_certificate || ""
-  );
-  const [whetherWageSlipsFormXIXIssued, setWhetherWageSlipsFormXIXIssued] = useState(
-    inspectionContract?.whether_wage_slips_formxix_issued || ""
-  );
-
-  // ===== SECTION 5: Directions =====
-  const [directions, setDirections] = useState(
-    inspectionContract?.contract_directions || [""]
-  );
-
-  const addDirection = () => {
-    setDirections([...directions, ""]);
-  };
-
-  const removeDirection = (index: number) => {
-    if (directions.length > 1) {
-      setDirections(directions.filter((_, i) => i !== index));
-    }
-  };
-
-  const updateDirection = (index: number, value: string) => {
-    const updated = [...directions];
-    updated[index] = value;
-    setDirections(updated);
-  };
-
-  // ===== SECTION 6: Additional Remarks =====
-  const [additionalRemarks, setAdditionalRemarks] = useState(
-    inspectionContract?.additional_remarks2 || ""
-  );
-
-  // ===== VALIDATION & SAVE =====
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const addDirection = () => setDirections((prev) => [...prev, ""]);
+  const removeDirection = (index: number) =>
+    setDirections((prev) => prev.filter((_, i) => i !== index));
+  const updateDirection = (index: number, value: string) =>
+    setDirections((prev) => prev.map((item, i) => i === index ? value : item));
 
   const validate = () => {
-    const newErrors: Record<string, string> = {};
-
-    if (!issueOfAppointmentLetters)
-      newErrors.issue_of_appointment_letters_contract = "This field is required";
-    if (!issueOfIdentityCard)
-      newErrors.issue_of_identity_card_contract = "This field is required";
-    if (!issueOfPayslip)
-      newErrors.issue_of_payslip_contract = "This field is required";
-    if (!applicableOfESIC)
-      newErrors.applicable_of_ESIC_contract = "This field is required";
-    if (!maintenanceOfRegisters)
-      newErrors.maintenance_of_registers_contract = "This field is required";
-    if (!annualRepSubmitted)
-      newErrors.whether_annual_rep_submitted_contract = "This field is required";
-    if (!isAdolescentEmployed)
-      newErrors.is_adolescent_employed_contract = "This field is required";
-    if (!whetherLicenseObtained)
-      newErrors.whether_license_obtained = "This field is required";
-    if (!whetherContractLabourNumbering)
-      newErrors.whether_contract_labour_numbering = "This field is required";
-    if (!whetherNoticesRegardingRatesOfWages)
-      newErrors.whether_notices_regarding_rates_of_wages = "This field is required";
-    if (!whetherNoticeRegardingNames)
-      newErrors.whether_notice_regarding_names = "This field is required";
-    if (!whetherCopyOfEachNoticeDisplayed)
-      newErrors.whether_copy_of_each_notice_displayed = "This field is required";
-    if (!whetherNoticesShowingWagePeriod)
-      newErrors.whether_notices_showing_wage_period = "This field is required";
-    if (!whetherIntimationOfCommencement)
-      newErrors.whether_intimation_of_commencement = "This field is required";
-    if (!whetherHalfYearlyReturn)
-      newErrors.whether_half_yearly_return = "This field is required";
-    if (!whetherContractorHasEnsuredPresenceOfRepresentative)
-      newErrors.whether_contractor_has_ensured_presence_of_representative = "This field is required";
-    if (!whetherContractorEnsuredPaymentOfWages)
-      newErrors.whether_contractor_ensured_payment_of_wages = "This field is required";
-    if (!whetherRegisterOfPersonMaintained)
-      newErrors.whether_register_of_person_maintained = "This field is required";
-    if (!whetherWageRegisterMaintained)
-      newErrors.whether_wage_register_maintained = "This field is required";
-    if (!whetherContractorObtainedSigThumbImpression)
-      newErrors.whether_contractor_obtained_sig_thumb_impression = "This field is required";
-    if (!whetherWelfareFacilitiesRegardingDrinkingWater)
-      newErrors.whether_welfare_facilities_regarding_drinking_water = "This field is required";
-    if (!whetherContractorCrecheFacility)
-      newErrors.whether_contractor_creche_facility = "This field is required";
-    if (!whetherContractorProvidesCanteenFacility)
-      newErrors.whether_contractor_provides_canteen_facility = "This field is required";
-    if (!whetherContractorProvidesRestRooms)
-      newErrors.whether_contractor_prvides_rest_rooms = "This field is required";
-    if (!whetherFirstAidProvided)
-      newErrors.whether_first_aid_provided = "This field is required";
-    if (!whetherContractorIssuedEmploymentCard)
-      newErrors.whether_contractor_issued_employment_card = "This field is required";
-    if (!whetherDateMaintainedInEmploymentCard)
-      newErrors.whether_date_maintained_in_employment_card = "This field is required";
-    if (!whetherContractorIssuedServiceCertificate)
-      newErrors.whether_contractor_issued_service_certificate = "This field is required";
-    if (!whetherWageSlipsFormXIXIssued)
-      newErrors.whether_wage_slips_formxix_issued = "This field is required";
-    if (!additionalRemarks.trim())
-      newErrors.additional_remarks2 = "This field is required";
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    const nextErrors: Record<string, string> = {};
+    provisionFields.forEach(({ key }) => {
+      if (!answers[key]) nextErrors[key] = "This field is required";
+    });
+    if (!hasDirections) nextErrors.has_directions_contract = "This field is required";
+    if (hasDirections === "Yes" && !directions.some((item) => item.trim())) {
+      nextErrors.contract_directions = "Enter at least one direction";
+    }
+    if (!additionalRemarks.trim()) nextErrors.additional_remarks2 = "This field is required";
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleSave = () => {
@@ -496,330 +463,120 @@ export default function ContractLabourForm({
       Alert.alert("Validation Error", "Please fill all required fields");
       return;
     }
-
-    const formData = {
-      // Meta fields for API
+    const formData: Record<string, any> = {
       reference_number: referenceNumber || "",
       inspection_type: "contract",
-
-      // Safety measures
-      cleanliness_workplace_contract: cleanlinessWorkplace ? "Yes" : "No",
-      adequate_lighting_contract: adequateLighting ? "Yes" : "No",
-      proper_ventilation_contract: properVentilation ? "Yes" : "No",
-      fire_prevention_measures_contract: firePreventionMeasures ? "Yes" : "No",
-      accident_prevention_contract: accidentPrevention ? "Yes" : "No",
-
-      // Inspection criteria
-      issue_of_appointment_letters_contract: issueOfAppointmentLetters,
-      issue_of_identity_card_contract: issueOfIdentityCard,
-      issue_of_payslip_contract: issueOfPayslip,
-      applicable_of_ESIC_contract: applicableOfESIC,
-      ESIC_contract_no_of_empl: esicNoOfEmpl,
-      maintenance_of_registers_contract: maintenanceOfRegisters,
-      whether_annual_rep_submitted_contract: annualRepSubmitted,
-      is_adolescent_employed_contract: isAdolescentEmployed,
-
-      // Adolescent details
-      adolescent_details_contract: adolescentDetails,
-
-      // Contract labour provisions
-      whether_license_obtained: whetherLicenseObtained,
-      whether_contract_labour_numbering: whetherContractLabourNumbering,
-      whether_notices_regarding_rates_of_wages: whetherNoticesRegardingRatesOfWages,
-      whether_notice_regarding_names: whetherNoticeRegardingNames,
-      whether_copy_of_each_notice_displayed: whetherCopyOfEachNoticeDisplayed,
-      whether_notices_showing_wage_period: whetherNoticesShowingWagePeriod,
-      whether_intimation_of_commencement: whetherIntimationOfCommencement,
-      whether_half_yearly_return: whetherHalfYearlyReturn,
-      whether_contractor_has_ensured_presence_of_representative: whetherContractorHasEnsuredPresenceOfRepresentative,
-      whether_contractor_ensured_payment_of_wages: whetherContractorEnsuredPaymentOfWages,
-      whether_register_of_person_maintained: whetherRegisterOfPersonMaintained,
-      whether_wage_register_maintained: whetherWageRegisterMaintained,
-      whether_contractor_obtained_sig_thumb_impression: whetherContractorObtainedSigThumbImpression,
-      whether_welfare_facilities_regarding_drinking_water: whetherWelfareFacilitiesRegardingDrinkingWater,
-      whether_contractor_creche_facility: whetherContractorCrecheFacility,
-      whether_contractor_provides_canteen_facility: whetherContractorProvidesCanteenFacility,
-      whether_contractor_prvides_rest_rooms: whetherContractorProvidesRestRooms,
-      whether_first_aid_provided: whetherFirstAidProvided,
-      whether_contractor_issued_employment_card: whetherContractorIssuedEmploymentCard,
-      whether_date_maintained_in_employment_card: whetherDateMaintainedInEmploymentCard,
-      whether_contractor_issued_service_certificate: whetherContractorIssuedServiceCertificate,
-      whether_wage_slips_formxix_issued: whetherWageSlipsFormXIXIssued,
-
-      // Directions
-      contract_directions: directions,
-
-      // Remarks
+      ...answers,
+      adolescent_details_contract: answers.is_adolescent_employed_contract === "Yes"
+        ? adolescentDetails
+        : [],
+      has_directions_contract: hasDirections,
+      contract_directions: hasDirections === "Yes" ? directions : [],
       additional_remarks2: additionalRemarks,
     };
-
     onSave?.(formData);
   };
-
-  const yesNoOptions = ["Yes", "No"];
-
-  // ============================================
-  // RENDER
-  // ============================================
 
   return (
     <ScrollView style={styles.scrollView}>
       <View style={styles.container}>
-        <Text style={styles.title}>Contract Labour Inspection</Text>
+        <Text style={styles.title}>Contract Labour</Text>
+        <SectionTitle>
+          Inspection Report on The Contract Labour (Under Occupational Safety, Health and Working Conditions Code, 2020)
+        </SectionTitle>
 
-        {/* ===== SECTION 1: Workplace Safety and Health Measures ===== */}
-        <SectionTitle>Workplace Safety and Health Measures</SectionTitle>
-
-        <Row>
-          <Label>Ensuring proper cleanliness in the workplace</Label>
-          <Switch
-            value={cleanlinessWorkplace}
-            onValueChange={setCleanlinessWorkplace}
-          />
-        </Row>
-
-        <Row>
-          <Label>Providing adequate lighting in all work areas</Label>
-          <Switch
-            value={adequateLighting}
-            onValueChange={setAdequateLighting}
-          />
-        </Row>
-
-        <Row>
-          <Label>
-            Maintaining proper ventilation to ensure a healthy working environment
-          </Label>
-          <Switch
-            value={properVentilation}
-            onValueChange={setProperVentilation}
-          />
-        </Row>
-
-        <Row>
-          <Label>
-            Taking necessary measures for prevention of fire, including safety arrangements and emergency preparedness
-          </Label>
-          <Switch
-            value={firePreventionMeasures}
-            onValueChange={setFirePreventionMeasures}
-          />
-        </Row>
-
-        <Row>
-          <Label>
-            Taking all necessary preventive measures to avoid accidents at the workplace
-          </Label>
-          <Switch
-            value={accidentPrevention}
-            onValueChange={setAccidentPrevention}
-          />
-        </Row>
-
-        {/* ===== SECTION 2: Inspection Criteria ===== */}
-        <SectionTitle>Inspection Criteria</SectionTitle>
-
-        <View style={styles.formGroup}>
-          <Label required>1. Issue of appointment letters</Label>
-          <SelectDropdown
-            value={issueOfAppointmentLetters}
-            onSelect={setIssueOfAppointmentLetters}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>2. Issue of identity cards</Label>
-          <SelectDropdown
-            value={issueOfIdentityCard}
-            onSelect={setIssueOfIdentityCard}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>3. Issue of payslips</Label>
-          <SelectDropdown
-            value={issueOfPayslip}
-            onSelect={setIssueOfPayslip}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            4. Applicability of ESIC to the establishment as per the Employees' State Insurance Act, 1948
-          </Label>
-          <SelectDropdown
-            value={applicableOfESIC}
-            onSelect={(val) => {
-              setApplicableOfESIC(val);
-              if (val !== "Yes") setEsicNoOfEmpl("");
-            }}
-            options={yesNoOptions}
-          />
-          {applicableOfESIC === "Yes" && (
-            <TextInputField
-              value={esicNoOfEmpl}
-              onChangeText={setEsicNoOfEmpl}
-              placeholder="Enter number of employees"
-              maxLength={255}
+        {provisionFields.slice(0, 33).map((field, index) => (
+          <View style={styles.formGroup} key={field.key}>
+            <Label required>{index + 1}. {field.label}</Label>
+            <SelectDropdown
+              value={answers[field.key]}
+              onSelect={(value) => updateAnswer(field.key, value)}
+              options={yesNoOptions}
             />
-          )}
-        </View>
+            {!!errors[field.key] && <ErrorText>{errors[field.key]}</ErrorText>}
+          </View>
+        ))}
 
-        <View style={styles.formGroup}>
-          <Label required>
-            5. Maintenance of registers against each employee
-          </Label>
-          <SelectDropdown
-            value={maintenanceOfRegisters}
-            onSelect={setMaintenanceOfRegisters}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            6. Whether annual return is submitted or not?
-          </Label>
-          <SelectDropdown
-            value={annualRepSubmitted}
-            onSelect={setAnnualRepSubmitted}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>7. Has any adolescent been employed?</Label>
-          <SelectDropdown
-            value={isAdolescentEmployed}
-            onSelect={setIsAdolescentEmployed}
-            options={yesNoOptions}
-          />
-        </View>
-
-        {/* ===== SECTION 3: Adolescent Worker Details ===== */}
-        {isAdolescentEmployed === "Yes" && (
+        {answers.is_adolescent_employed_contract === "Yes" && (
           <View style={styles.section}>
             <SectionTitle>Adolescent Worker Details</SectionTitle>
             {adolescentDetails.map((adolescent, index) => (
               <View key={index} style={styles.adolescentBlock}>
                 <View style={styles.adolescentHeader}>
-                  <Text style={styles.adolescentTitle}>
-                    Adolescent Entry #{index + 1}
-                  </Text>
+                  <Text style={styles.adolescentTitle}>Adolescent Entry #{index + 1}</Text>
                   {index > 0 && (
-                    <TouchableOpacity
-                      style={styles.removeBtn}
-                      onPress={() => removeAdolescent(index)}
-                    >
+                    <TouchableOpacity style={styles.removeBtn} onPress={() => removeAdolescent(index)}>
                       <Text style={styles.removeBtnText}>Remove</Text>
                     </TouchableOpacity>
                   )}
                 </View>
-
                 <View style={styles.formGroup}>
-                  <Label required>
-                    a. Whether intimation has been provided to the concerned Labour Office
-                  </Label>
-                  <SelectDropdown
-                    value={adolescent.labour_office_intimation}
-                    onSelect={(val) =>
-                      updateAdolescent(index, "labour_office_intimation", val)
-                    }
-                    options={yesNoOptions}
-                  />
+                  <Label required>a. Whether intimation has been provided to the concerned Labour Office</Label>
+                  <SelectDropdown value={adolescent.labour_office_intimation} onSelect={(v) => updateAdolescent(index, "labour_office_intimation", v)} options={yesNoOptions} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>b. Name of the adolescent</Label>
-                  <TextInputField
-                    value={adolescent.name}
-                    onChangeText={(val) => updateAdolescent(index, "name", val)}
-                    placeholder="Enter name"
-                    maxLength={255}
-                  />
+                  <TextInputField value={adolescent.name || ""} onChangeText={(v) => updateAdolescent(index, "name", v)} placeholder="Enter name" maxLength={255} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>c. Address of the adolescent</Label>
-                  <TextInputField
-                    value={adolescent.address}
-                    onChangeText={(val) =>
-                      updateAdolescent(index, "address", val)
-                    }
-                    placeholder="Enter address"
-                    maxLength={255}
-                  />
+                  <TextInputField value={adolescent.address || ""} onChangeText={(v) => updateAdolescent(index, "address", v)} placeholder="Enter address" maxLength={255} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>d. Age of the adolescent</Label>
-                  <NumberInput
-                    value={adolescent.age}
-                    onChangeText={(val) => updateAdolescent(index, "age", val)}
-                    placeholder="Enter age"
-                  />
+                  <NumberInput value={String(adolescent.age || "")} onChangeText={(v) => updateAdolescent(index, "age", v)} placeholder="Enter age" />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>e. Age proof (Upload document)</Label>
+
                   <TouchableOpacity
                     style={styles.uploadBtn}
                     onPress={() => pickAgeProofDocument(index)}
                   >
                     <Text style={styles.uploadBtnText}>
-                      {adolescent.age_proof_name || "Choose File"}
+                      {adolescent.age_proof_name ||
+                        (typeof adolescent.age_proof === "string"
+                          ? adolescent.age_proof.split("/").pop()
+                          : "Choose File")}
                     </Text>
                   </TouchableOpacity>
-                </View>
 
+                  {/* Existing saved image */}
+                  {typeof adolescent.age_proof === "string" &&
+                    adolescent.age_proof.length > 0 && (
+                      <PrivateFileImage path={adolescent.age_proof} />
+                    )}
+
+                  {/* Newly selected image */}
+                  {adolescent.age_proof &&
+                    typeof adolescent.age_proof === "object" &&
+                    adolescent.age_proof.uri && (
+                      <Image
+                        source={{ uri: adolescent.age_proof.uri }}
+                        style={{
+                          width: 220,
+                          height: 160,
+                          marginTop: 10,
+                        }}
+                        resizeMode="contain"
+                      />
+                    )}
+                </View>
                 <View style={styles.formGroup}>
-                  <Label required>
-                    f. Whether engaged in hazardous occupations
-                  </Label>
-                  <SelectDropdown
-                    value={adolescent.hazardous_work}
-                    onSelect={(val) =>
-                      updateAdolescent(index, "hazardous_work", val)
-                    }
-                    options={yesNoOptions}
-                  />
+                  <Label required>f. Whether engaged in hazardous occupations</Label>
+                  <SelectDropdown value={adolescent.hazardous_work} onSelect={(v) => updateAdolescent(index, "hazardous_work", v)} options={yesNoOptions} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>g. Working hours</Label>
-                  <TextInputField
-                    value={adolescent.working_hours}
-                    onChangeText={(val) =>
-                      updateAdolescent(index, "working_hours", val)
-                    }
-                    placeholder="Enter working hours"
-                    maxLength={255}
-                  />
+                  <TextInputField value={adolescent.working_hours || ""} onChangeText={(v) => updateAdolescent(index, "working_hours", v)} placeholder="Enter working hours" maxLength={255} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>h. Whether maintains register or not</Label>
-                  <SelectDropdown
-                    value={adolescent.maintain_register}
-                    onSelect={(val) =>
-                      updateAdolescent(index, "maintain_register", val)
-                    }
-                    options={yesNoOptions}
-                  />
+                  <SelectDropdown value={adolescent.maintain_register} onSelect={(v) => updateAdolescent(index, "maintain_register", v)} options={yesNoOptions} />
                 </View>
-
                 <View style={styles.formGroup}>
                   <Label required>i. Wage paid to the adolescent</Label>
-                  <NumberInput
-                    value={adolescent.wage_amount}
-                    onChangeText={(val) =>
-                      updateAdolescent(index, "wage_amount", val)
-                    }
-                    placeholder="Enter wage amount"
-                  />
+                  <NumberInput value={String(adolescent.wage_amount || "")} onChangeText={(v) => updateAdolescent(index, "wage_amount", v)} placeholder="Enter wage amount" />
                 </View>
               </View>
             ))}
@@ -829,300 +586,66 @@ export default function ContractLabourForm({
           </View>
         )}
 
-        {/* ===== SECTION 4: Contract Labour Provisions ===== */}
-        <SectionTitle>
-          Inspection Report on The Contract Labour (Under Occupational Safety, Health and Working Conditions Code, 2000)
-        </SectionTitle>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            1. Whether License obtained while executing contract work through contract labour [Section 47]
-          </Label>
-          <SelectDropdown
-            value={whetherLicenseObtained}
-            onSelect={setWhetherLicenseObtained}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            2. Whether contract labour exceeds maximum number specified in licence [Section 48]
-          </Label>
-          <SelectDropdown
-            value={whetherContractLabourNumbering}
-            onSelect={setWhetherContractLabourNumbering}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            3. Whether notices regarding rates of wages, hours of work, wage period etc. displayed [Section 31(1)]
-          </Label>
-          <SelectDropdown
-            value={whetherNoticesRegardingRatesOfWages}
-            onSelect={setWhetherNoticesRegardingRatesOfWages}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            4. Whether notice of Inspector's name & address displayed [Rule 81(i)]
-          </Label>
-          <SelectDropdown
-            value={whetherNoticeRegardingNames}
-            onSelect={setWhetherNoticeRegardingNames}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            5. Whether copy of displayed notices sent to Inspector [Section 31(2)]
-          </Label>
-          <SelectDropdown
-            value={whetherCopyOfEachNoticeDisplayed}
-            onSelect={setWhetherCopyOfEachNoticeDisplayed}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            6. Whether wage period & disbursement notices informed digitally to Principal Employer [Section 55(2)]
-          </Label>
-          <SelectDropdown
-            value={whetherNoticesShowingWagePeriod}
-            onSelect={setWhetherNoticesShowingWagePeriod}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            7. Whether intimation of commencement/completion submitted within 30 days [Section 5(1)]
-          </Label>
-          <SelectDropdown
-            value={whetherIntimationOfCommencement}
-            onSelect={setWhetherIntimationOfCommencement}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            8. Whether Yearly Return in Form X submitted [Section 33(d)]
-          </Label>
-          <SelectDropdown
-            value={whetherHalfYearlyReturn}
-            onSelect={setWhetherHalfYearlyReturn}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            9. Whether authorised representative present during wage disbursement [Section 55(2)]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorHasEnsuredPresenceOfRepresentative}
-            onSelect={setWhetherContractorHasEnsuredPresenceOfRepresentative}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            10. Whether contractor ensured payment of wages within prescribed time [Section 55(2)]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorEnsuredPaymentOfWages}
-            onSelect={setWhetherContractorEnsuredPaymentOfWages}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            11. Whether register of persons employed maintained [Section 33(a)]
-          </Label>
-          <SelectDropdown
-            value={whetherRegisterOfPersonMaintained}
-            onSelect={setWhetherRegisterOfPersonMaintained}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            12. Whether wage register maintained [Section 33(a)]
-          </Label>
-          <SelectDropdown
-            value={whetherWageRegisterMaintained}
-            onSelect={setWhetherWageRegisterMaintained}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            13. Whether signature/thumb impression obtained on wage register [Section 33(a)]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorObtainedSigThumbImpression}
-            onSelect={setWhetherContractorObtainedSigThumbImpression}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            14. Whether welfare facilities provided (water, latrine, washing) [Section 53]
-          </Label>
-          <SelectDropdown
-            value={whetherWelfareFacilitiesRegardingDrinkingWater}
-            onSelect={setWhetherWelfareFacilitiesRegardingDrinkingWater}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            15. Whether creche facility provided when 20+ women employed [Section 53]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorCrecheFacility}
-            onSelect={setWhetherContractorCrecheFacility}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            16. Whether canteen facility provided when 100+ contract labour employed [Section 53]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorProvidesCanteenFacility}
-            onSelect={setWhetherContractorProvidesCanteenFacility}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            17. Whether rest rooms provided for night halt [Section 53]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorProvidesRestRooms}
-            onSelect={setWhetherContractorProvidesRestRooms}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            18. Whether first aid facilities provided [Section 53]
-          </Label>
-          <SelectDropdown
-            value={whetherFirstAidProvided}
-            onSelect={setWhetherFirstAidProvided}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            19. Whether employment id issued to each worker [Section 6(1)(f)]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorIssuedEmploymentCard}
-            onSelect={setWhetherContractorIssuedEmploymentCard}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            20. Whether employment card maintained up to date [Section 6(1)(f)]
-          </Label>
-          <SelectDropdown
-            value={whetherDateMaintainedInEmploymentCard}
-            onSelect={setWhetherDateMaintainedInEmploymentCard}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            21. Whether experience certificate issued on termination [Section 56]
-          </Label>
-          <SelectDropdown
-            value={whetherContractorIssuedServiceCertificate}
-            onSelect={setWhetherContractorIssuedServiceCertificate}
-            options={yesNoOptions}
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            22. Whether wage slips in Form XIX issued before wage disbursement [Section 33(c)]
-          </Label>
-          <SelectDropdown
-            value={whetherWageSlipsFormXIXIssued}
-            onSelect={setWhetherWageSlipsFormXIXIssued}
-            options={yesNoOptions}
-          />
-        </View>
-
-        {/* ===== SECTION 5: Directions ===== */}
-        <SectionTitle>Directions <Text style={styles.required}>*</Text></SectionTitle>
-        {directions.map((direction, index) => (
-          <View key={index} style={styles.directionRow}>
-            <View style={{ flex: 1 }}>
-              <TextInputField
-                value={direction}
-                onChangeText={(val) => updateDirection(index, val)}
-                placeholder="Enter Direction"
-                maxLength={255}
-              />
-            </View>
-            {index === 0 ? (
-              <TouchableOpacity
-                style={styles.addDirectionBtn}
-                onPress={addDirection}
-              >
-                <Text style={styles.addDirectionBtnText}>Add</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={styles.removeDirectionBtn}
-                onPress={() => removeDirection(index)}
-              >
-                <Text style={styles.removeDirectionBtnText}>Remove</Text>
-              </TouchableOpacity>
-            )}
+        <SectionTitle>Inspection Report on the Contract Labour (under Code on Wages, 2019)</SectionTitle>
+        {provisionFields.slice(33, 36).map((field, index) => (
+          <View style={styles.formGroup} key={field.key}>
+            <Label required>{index + 34}. {field.label}</Label>
+            <SelectDropdown value={answers[field.key]} onSelect={(v) => updateAnswer(field.key, v)} options={yesNoOptions} />
+            {!!errors[field.key] && <ErrorText>{errors[field.key]}</ErrorText>}
           </View>
         ))}
 
-        {/* ===== SECTION 6: Additional Remarks ===== */}
+        <SectionTitle>Inspection Report on the Contract Labour (under Code on Social Security, 2020)</SectionTitle>
+        {provisionFields.slice(36).map((field, index) => (
+          <View style={styles.formGroup} key={field.key}>
+            <Label required>{index + 37}. {field.label}</Label>
+            <SelectDropdown value={answers[field.key]} onSelect={(v) => updateAnswer(field.key, v)} options={yesNoOptions} />
+            {!!errors[field.key] && <ErrorText>{errors[field.key]}</ErrorText>}
+          </View>
+        ))}
+
+        <SectionTitle>Directions *</SectionTitle>
+        <View style={styles.formGroup}>
+          <Label required>Is there any directions to be mentioned?</Label>
+          <SelectDropdown
+            value={hasDirections}
+            onSelect={(value) => {
+              setHasDirections(value);
+              if (value === "No") setDirections([""]);
+            }}
+            options={yesNoOptions}
+          />
+          {!!errors.has_directions_contract && <ErrorText>{errors.has_directions_contract}</ErrorText>}
+        </View>
+        {hasDirections === "Yes" && (
+          <>
+            <SubSectionTitle>Directions</SubSectionTitle>
+            {directions.map((direction, index) => (
+              <View key={index} style={styles.directionRow}>
+                <View style={{ flex: 1 }}>
+                  <TextInputField value={direction} onChangeText={(v) => updateDirection(index, v)} placeholder="Enter Direction" maxLength={255} />
+                </View>
+                {index === 0 ? (
+                  <TouchableOpacity style={styles.addDirectionBtn} onPress={addDirection}>
+                    <Text style={styles.addDirectionBtnText}>Add</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.removeDirectionBtn} onPress={() => removeDirection(index)}>
+                    <Text style={styles.removeDirectionBtnText}>Remove</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
+            {!!errors.contract_directions && <ErrorText>{errors.contract_directions}</ErrorText>}
+          </>
+        )}
+
         <View style={styles.formGroup}>
           <Label required>Additional Remarks</Label>
-          <TextInputField
-            value={additionalRemarks}
-            onChangeText={setAdditionalRemarks}
-            placeholder="Enter Remarks"
-            multiline
-            numberOfLines={3}
-            maxLength={255}
-          />
-          {errors.additional_remarks2 && (
-            <ErrorText>{errors.additional_remarks2}</ErrorText>
-          )}
+          <TextInputField value={additionalRemarks} onChangeText={setAdditionalRemarks} placeholder="Enter Remarks" multiline numberOfLines={3} maxLength={255} />
+          {!!errors.additional_remarks2 && <ErrorText>{errors.additional_remarks2}</ErrorText>}
         </View>
 
-        {/* Buttons */}
         <View style={styles.buttonRow}>
           <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
             <Text style={styles.saveButtonText}>Save & Continue</Text>
@@ -1136,9 +659,6 @@ export default function ContractLabourForm({
   );
 }
 
-// ============================================
-// STYLES
-// ============================================
 
 const styles = StyleSheet.create({
   scrollView: {

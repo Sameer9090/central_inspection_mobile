@@ -2,13 +2,13 @@
 import axios from "axios";
 
 export const BASE_URL = "https://col-inspection.assam.gov.in";
+// export const BASE_URL = "https://ragged-cartridge-refreeze.ngrok-free.dev";
 
 export const API = axios.create({
   baseURL: `${BASE_URL}/api`,
   timeout: 30000,
   headers: {
     Accept: "application/json",
-    "Content-Type": "application/json",
   },
 });
 

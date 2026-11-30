@@ -14,8 +14,8 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppHeader from "../components/AppHeader";
-import CombinedForm from "../components/inspection/CombinedForm";
 import ASEForm from "../components/inspection/ASEForm";
+import CombinedForm from "../components/inspection/CombinedForm";
 import CommonForm from "../components/inspection/CommonForm";
 import ContractLabourForm from "../components/inspection/ContractLabourForm";
 import MWForm from "../components/inspection/MWForm";
@@ -30,6 +30,7 @@ import { getCurrentLocation, GPSLocation } from "../utils/location";
 export default function InspectionFormScreen() {
   const scrollViewRef = useRef<ScrollView>(null);
   const [submittingInspection, setSubmittingInspection] = useState(false);
+
   const [sendingOtp, setSendingOtp] = useState(false);
   const { refNo } = useLocalSearchParams();
   const [otpVisible, setOtpVisible] = useState(false);
@@ -54,6 +55,44 @@ export default function InspectionFormScreen() {
     loadApplication();
   }, []);
 
+  const [submissionAction, setSubmissionAction] = useState<
+    "inspection_close" | "send_compliance"
+  >("inspection_close");
+
+  // const [complianceDirections, setComplianceDirections] = useState("");
+
+  const hasInspectionDirections = () => {
+    const directionFields: Record<string, string[]> = {
+      ase: ["ase_directions"],
+      contract: ["contract_directions"],
+      minimumwage: ["minimumwage_directions"],
+      combined: ["combined_directions"],
+    };
+
+    const inspectionData: Record<string, any> = {
+      ase: inspectionASE,
+      contract: inspectionContract,
+      minimumwage: inspectionMW,
+      combined: inspectionCombined,
+    };
+
+    return selectedTypes.some((type) => {
+      const fields = directionFields[type];
+      const data = inspectionData[type];
+
+      if (!fields || !data) return false;
+
+      return fields.some((field) => {
+        const value = data[field];
+
+        if (Array.isArray(value)) {
+          return value.some((item) => String(item ?? "").trim() !== "");
+        }
+
+        return String(value ?? "").trim() !== "";
+      });
+    });
+  };
   const loadApplication = async () => {
     try {
       const token = await AsyncStorage.getItem("token");
@@ -223,26 +262,80 @@ export default function InspectionFormScreen() {
       });
 
       // Handle adolescent details with EXPLICIT indices
+      // Handle adolescent details and age-proof uploads
       const adolescentKey = `adolescent_details_${sectionType}`;
       const adolescents = formData[adolescentKey] || [];
 
       adolescents.forEach((ado: any, index: number) => {
-        // Use [index] instead of [] for explicit indexing
-        payload.append(`labour_office_intimation_${sectionType}[${index}]`, ado.labour_office_intimation || '');
-        payload.append(`adolescent_name_${sectionType}[${index}]`, ado.name || '');
-        payload.append(`adolescent_address_${sectionType}[${index}]`, ado.address || '');
-        payload.append(`adolescent_age_${sectionType}[${index}]`, ado.age || '');
-        payload.append(`hazardous_work_${sectionType}[${index}]`, ado.hazardous_work || '');
-        payload.append(`working_hours_${sectionType}[${index}]`, ado.working_hours || '');
-        payload.append(`wage_amount_${sectionType}[${index}]`, ado.wage_amount || '');
-        payload.append(`maintain_register_${sectionType}[${index}]`, ado.maintain_register || '');
-        console.log("Age proof:", ado.age_proof);
-        if (ado.age_proof && ado.age_proof.uri) {
-          payload.append(`age_proof_${sectionType}[${index}]`, {
+        payload.append(
+          `labour_office_intimation_${sectionType}[${index}]`,
+          ado.labour_office_intimation || ""
+        );
+
+        payload.append(
+          `adolescent_name_${sectionType}[${index}]`,
+          ado.name || ""
+        );
+
+        payload.append(
+          `adolescent_address_${sectionType}[${index}]`,
+          ado.address || ""
+        );
+
+        payload.append(
+          `adolescent_age_${sectionType}[${index}]`,
+          String(ado.age || "")
+        );
+
+        payload.append(
+          `hazardous_work_${sectionType}[${index}]`,
+          ado.hazardous_work || ""
+        );
+
+        payload.append(
+          `working_hours_${sectionType}[${index}]`,
+          ado.working_hours || ""
+        );
+
+        payload.append(
+          `wage_amount_${sectionType}[${index}]`,
+          String(ado.wage_amount || "")
+        );
+
+        payload.append(
+          `maintain_register_${sectionType}[${index}]`,
+          ado.maintain_register || ""
+        );
+
+        // Upload newly selected age-proof file
+        if (
+          ado.age_proof &&
+          typeof ado.age_proof === "object" &&
+          ado.age_proof.uri
+        ) {
+          console.log("AGE PROOF BEFORE UPLOAD:", {
+            sectionType,
+            index,
             uri: ado.age_proof.uri,
-            name: ado.age_proof.name || `age_proof_${index}.pdf`,
-            type: ado.age_proof.type || 'application/pdf',
+            name: ado.age_proof.name,
+            type: ado.age_proof.type,
+          });
+
+          payload.append(`age_proof_${sectionType}[]`, {
+            uri: ado.age_proof.uri,
+            name: ado.age_proof.name || `age_proof_${index}.jpg`,
+            type: ado.age_proof.type || "application/octet-stream",
           } as any);
+        } else {
+          console.log("AGE PROOF MISSING:", index, ado.age_proof);
+        }
+
+        // Preserve an already-uploaded age-proof path when editing
+        if (typeof ado.age_proof === "string" && ado.age_proof.trim()) {
+          payload.append(
+            `age_proof_${sectionType}_path[${index}]`,
+            ado.age_proof
+          );
         }
       });
 
@@ -260,23 +353,41 @@ export default function InspectionFormScreen() {
       }
 
       // Handle MW individual workers with EXPLICIT indices
-      if (sectionType === 'minimumwage' && formData.workers_detail_mw) {
+      if (
+        sectionType === "minimumwage" &&
+        Array.isArray(formData.workers_detail_mw)
+      ) {
         formData.workers_detail_mw.forEach((worker: any, index: number) => {
-          payload.append(`worker_name_mw[${index}]`, worker.name || '');
-          payload.append(`worker_designation_mw[${index}]`, worker.designation || '');
-          payload.append(`worker_doj_mw[${index}]`, worker.doj || '');
-          payload.append(`worker_wages_mw[${index}]`, worker.wages || '');
+          payload.append(`worker_name_mw[${index}]`, worker.name || "");
+          payload.append(`worker_designation_mw[${index}]`, worker.designation || "");
+          payload.append(`worker_doj_mw[${index}]`, worker.doj || "");
+          payload.append(`worker_wages_mw[${index}]`, worker.wages || "");
 
-          if (worker.payslip && worker.payslip.uri) {
+          // Newly selected payslip image
+          if (
+            worker.payslip &&
+            typeof worker.payslip === "object" &&
+            worker.payslip.uri
+          ) {
             payload.append(`worker_payslip[${index}]`, {
               uri: worker.payslip.uri,
-              name: worker.payslip.name || `payslip_${index}.pdf`,
-              type: worker.payslip.type || 'application/pdf',
+              name: worker.payslip.name || `payslip_${index}.jpg`,
+              type: worker.payslip.type || "image/jpeg",
             } as any);
+          }
+
+          // Preserve an existing payslip path
+          if (
+            typeof worker.payslip === "string" &&
+            worker.payslip.trim() !== ""
+          ) {
+            payload.append(
+              `worker_payslip_path[${index}]`,
+              worker.payslip
+            );
           }
         });
       }
-
       const response = await API.post("/section/save", payload, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -318,9 +429,21 @@ export default function InspectionFormScreen() {
       throw error;
     }
   };
-  const handleFinalSubmit = async () => {
+  const handleFinalSubmit = async (
+    action: "inspection_close" | "send_compliance"
+  ) => {
     try {
+      if (action === "send_compliance" && !hasInspectionDirections()) {
+        Alert.alert(
+          "Directions Required",
+          "Please add directions in the respective inspection form before sending for compliance."
+        );
+        return;
+      }
+
+      setSubmissionAction(action);
       setSendingOtp(true);
+
       const token = await AsyncStorage.getItem("token");
 
       const response = await API.post(
@@ -337,21 +460,16 @@ export default function InspectionFormScreen() {
 
       if (response.data.status) {
         setOtpVisible(true);
-        setSendingOtp(false);
-        // Alert.alert(
-        //   "Success",
-        //   response.data.message
-        // );
       } else {
-        setSendingOtp(false);
         Alert.alert("Error", response.data.message);
       }
     } catch (error: any) {
-      setSendingOtp(false);
       Alert.alert(
         "Error",
         error?.response?.data?.message || "Unable to send OTP"
       );
+    } finally {
+      setSendingOtp(false);
     }
   };
   const handleVerifyOtp = async (otp: string) => {
@@ -393,7 +511,7 @@ export default function InspectionFormScreen() {
       );
 
       // FINAL SUBMIT
-      await submitInspection();
+      await submitInspection(submissionAction);
 
     } catch (e: any) {
 
@@ -455,13 +573,14 @@ export default function InspectionFormScreen() {
 
   };
 
-  const submitInspection = async () => {
+  const submitInspection = async (action: string = "inspection_close",) => {
     try {
 
       setSubmittingInspection(true);
       const token = await AsyncStorage.getItem("token");
 
       const payload = {
+        action,
         application_ref_no: application.appl_ref_no,
 
         name_of_inspector: common.common_data.inspector.name,
@@ -582,6 +701,7 @@ export default function InspectionFormScreen() {
             application={application}
             common={common}
             eodbCommon={eodbCommon}
+            eodbAse={eodbAse}
             user={user}
             onSave={handleCommonFormSave}
             gpsAcquiring={gpsAcquiring}
@@ -666,6 +786,7 @@ export default function InspectionFormScreen() {
             application={application}
             common={common}
             eodbCommon={eodbCommon}
+            eodbAse={eodbAse}
             user={user}
             onSave={handleCommonFormSave}
             gpsAcquiring={gpsAcquiring}
@@ -736,16 +857,17 @@ export default function InspectionFormScreen() {
           <Text style={styles.label}>UBIN</Text>
           <Text style={styles.value}>{application?.ubin}</Text>
         </View>
+        <View style={styles.card}>
+          <Text style={styles.label}>Establishment Name</Text>
+          <Text style={styles.value}>{application?.name_of_the_establishment}</Text>
+        </View>
 
         <View style={styles.card}>
           <Text style={styles.label}>Application Number</Text>
           <Text style={styles.value}>{application?.appl_ref_no}</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>Establishment Name</Text>
-          <Text style={styles.value}>{application?.name_of_the_establishment}</Text>
-        </View>
+
 
         <View style={styles.card}>
           <Text style={styles.label}>Submission Location</Text>
@@ -756,6 +878,11 @@ export default function InspectionFormScreen() {
           <Text style={styles.label}>Name Of the Inspector</Text>
           <Text style={styles.value}>{`${user?.firstname} ${user?.lastname}`}</Text>
         </View>
+        <View style={styles.card}>
+          <Text style={styles.label}>Designation Of Inspector</Text>
+          <Text style={styles.value}>{`${user?.designationName} `}</Text>
+        </View>
+
 
         {/* Current step form */}
         {renderCurrentForm()}
