@@ -399,21 +399,7 @@ export default function ASEForm({
   const [overtimeWagesPaid, setOvertimeWagesPaid] = useState(inspectionASE?.overtime_wages_paid_ase || "");
   const [leavesAndHolidaysProvided, setLeavesAndHolidaysProvided] = useState(inspectionASE?.leaves_and_holidays_provided_ase || "");
 
-  // Additional ASE inspection criteria present in the website Blade form.
-  const [intimationObtained, setIntimationObtained] = useState(inspectionASE?.intimation_obtained_ase || "");
-  const [womenWrittenConsent, setWomenWrittenConsent] = useState(inspectionASE?.women_written_consent_ase || "");
-  const [womenSecurityGuards, setWomenSecurityGuards] = useState(inspectionASE?.women_security_guards_ase || "");
-  const [cctvAvailable, setCctvAvailable] = useState(inspectionASE?.cctv_available_ase || "");
-  const [transportationProvided, setTransportationProvided] = useState(inspectionASE?.transportation_provided_ase || "");
-  const [separateRestrooms, setSeparateRestrooms] = useState(inspectionASE?.separate_restrooms_ase || "");
-  const [overtimeWagesPaid, setOvertimeWagesPaid] = useState(inspectionASE?.overtime_wages_paid_ase || "");
-  const [leavesAndHolidaysProvided, setLeavesAndHolidaysProvided] = useState(inspectionASE?.leaves_and_holidays_provided_ase || "");
-
   // ===== SECTION 3: Adolescent Worker Details =====
-  const [adolescentDetails, setAdolescentDetails] = useState<AdolescentDetail[]>(
-    Array.isArray(inspectionASE?.adolescent_details_ase) && inspectionASE.adolescent_details_ase.length
-      ? inspectionASE.adolescent_details_ase as AdolescentDetail[]
-      : [createEmptyAdolescent()],
   const [adolescentDetails, setAdolescentDetails] = useState<AdolescentDetail[]>(
     Array.isArray(inspectionASE?.adolescent_details_ase) && inspectionASE.adolescent_details_ase.length
       ? inspectionASE.adolescent_details_ase as AdolescentDetail[]
@@ -421,7 +407,6 @@ export default function ASEForm({
   );
 
   const addAdolescent = () => {
-    setAdolescentDetails((previous) => [...previous, createEmptyAdolescent()]);
     setAdolescentDetails((previous) => [...previous, createEmptyAdolescent()]);
   };
 
@@ -432,7 +417,6 @@ export default function ASEForm({
   };
 
   const updateAdolescent = (index: number, field: string, value: any) => {
-    setAdolescentDetails((prev) => {
     setAdolescentDetails((prev) => {
       const updated = [...prev];
       updated[index] = {
@@ -565,8 +549,6 @@ export default function ASEForm({
     skilled_female: inspectionASE?.permanent_skilled_female || "",
     highly_skilled_male: inspectionASE?.permanent_highly_skilled_male || "",
     highly_skilled_female: inspectionASE?.permanent_highly_skilled_female || "",
-    highly_skilled_male: inspectionASE?.permanent_highly_skilled_male || "",
-    highly_skilled_female: inspectionASE?.permanent_highly_skilled_female || "",
   });
 
   // ===== SECTION 6: Temporary/Casual Workers =====
@@ -577,8 +559,6 @@ export default function ASEForm({
     semiskilled_female: inspectionASE?.temporary_semiskilled_female || "",
     skilled_male: inspectionASE?.temporary_skilled_male || "",
     skilled_female: inspectionASE?.temporary_skilled_female || "",
-    highly_skilled_male: inspectionASE?.temporary_highly_skilled_male || "",
-    highly_skilled_female: inspectionASE?.temporary_highly_skilled_female || "",
     highly_skilled_male: inspectionASE?.temporary_highly_skilled_male || "",
     highly_skilled_female: inspectionASE?.temporary_highly_skilled_female || "",
     apprentice_male: inspectionASE?.temporary_apprentice_male || "",
@@ -595,8 +575,6 @@ export default function ASEForm({
     skilled_female: inspectionASE?.contract_skilled_female || "",
     highly_skilled_male: inspectionASE?.contract_highly_skilled_male || "",
     highly_skilled_female: inspectionASE?.contract_highly_skilled_female || "",
-    highly_skilled_male: inspectionASE?.contract_highly_skilled_male || "",
-    highly_skilled_female: inspectionASE?.contract_highly_skilled_female || "",
   });
 
   // ===== SECTION 8: Rate of Wages Paid =====
@@ -607,8 +585,6 @@ export default function ASEForm({
     semiskilled_female: inspectionASE?.wages_paid_semiskilled_female || "",
     skilled_male: inspectionASE?.wages_paid_skilled_male || "",
     skilled_female: inspectionASE?.wages_paid_skilled_female || "",
-    highly_skilled_male: inspectionASE?.wages_paid_highly_skilled_male || "",
-    highly_skilled_female: inspectionASE?.wages_paid_highly_skilled_female || "",
     highly_skilled_male: inspectionASE?.wages_paid_highly_skilled_male || "",
     highly_skilled_female: inspectionASE?.wages_paid_highly_skilled_female || "",
   });
@@ -642,11 +618,6 @@ export default function ASEForm({
   const [violationOfProvisions, setViolationOfProvisions] = useState(
     inspectionASE?.violation_of_provisions || "",
   );
-  const [hasDirections, setHasDirections] = useState(
-    inspectionASE?.has_directions_ase || (Array.isArray(inspectionASE?.ase_directions) && inspectionASE.ase_directions.some((item: any) => String(item ?? "").trim()) ? "Yes" : ""),
-  );
-  const [directions, setDirections] = useState<string[]>(
-    Array.isArray(inspectionASE?.ase_directions) && inspectionASE.ase_directions.length ? inspectionASE.ase_directions as string[] : [""],
   const [hasDirections, setHasDirections] = useState(
     inspectionASE?.has_directions_ase || (Array.isArray(inspectionASE?.ase_directions) && inspectionASE.ase_directions.some((item: any) => String(item ?? "").trim()) ? "Yes" : ""),
   );
@@ -734,16 +705,6 @@ export default function ASEForm({
     if (!leavesAndHolidaysProvided) newErrors.leaves_and_holidays_provided_ase = "This field is required";
     if (!hasDirections) newErrors.has_directions_ase = "This field is required";
     if (hasDirections === "Yes" && !directions.some((item) => item.trim())) newErrors.ase_directions = "Please enter at least one direction";
-    if (!intimationObtained) newErrors.intimation_obtained_ase = "This field is required";
-    if (!womenWrittenConsent) newErrors.women_written_consent_ase = "This field is required";
-    if (!womenSecurityGuards) newErrors.women_security_guards_ase = "This field is required";
-    if (!cctvAvailable) newErrors.cctv_available_ase = "This field is required";
-    if (!transportationProvided) newErrors.transportation_provided_ase = "This field is required";
-    if (!separateRestrooms) newErrors.separate_restrooms_ase = "This field is required";
-    if (!overtimeWagesPaid) newErrors.overtime_wages_paid_ase = "This field is required";
-    if (!leavesAndHolidaysProvided) newErrors.leaves_and_holidays_provided_ase = "This field is required";
-    if (!hasDirections) newErrors.has_directions_ase = "This field is required";
-    if (hasDirections === "Yes" && !directions.some((item) => item.trim())) newErrors.ase_directions = "Please enter at least one direction";
     if (!additionalRemarks.trim())
       newErrors.additional_remarks = "This field is required";
 
@@ -791,14 +752,6 @@ export default function ASEForm({
       separate_restrooms_ase: separateRestrooms,
       overtime_wages_paid_ase: overtimeWagesPaid,
       leaves_and_holidays_provided_ase: leavesAndHolidaysProvided,
-      intimation_obtained_ase: intimationObtained,
-      women_written_consent_ase: womenWrittenConsent,
-      women_security_guards_ase: womenSecurityGuards,
-      cctv_available_ase: cctvAvailable,
-      transportation_provided_ase: transportationProvided,
-      separate_restrooms_ase: separateRestrooms,
-      overtime_wages_paid_ase: overtimeWagesPaid,
-      leaves_and_holidays_provided_ase: leavesAndHolidaysProvided,
 
       // Adolescent details
       adolescent_details_ase: adolescentDetails,
@@ -830,8 +783,6 @@ export default function ASEForm({
       permanent_skilled_female: permanentWorkers.skilled_female,
       permanent_highly_skilled_male: permanentWorkers.highly_skilled_male,
       permanent_highly_skilled_female: permanentWorkers.highly_skilled_female,
-      permanent_highly_skilled_male: permanentWorkers.highly_skilled_male,
-      permanent_highly_skilled_female: permanentWorkers.highly_skilled_female,
 
       temporary_unskilled_male: temporaryWorkers.unskilled_male,
       temporary_unskilled_female: temporaryWorkers.unskilled_female,
@@ -839,8 +790,6 @@ export default function ASEForm({
       temporary_semiskilled_female: temporaryWorkers.semiskilled_female,
       temporary_skilled_male: temporaryWorkers.skilled_male,
       temporary_skilled_female: temporaryWorkers.skilled_female,
-      temporary_highly_skilled_male: temporaryWorkers.highly_skilled_male,
-      temporary_highly_skilled_female: temporaryWorkers.highly_skilled_female,
       temporary_highly_skilled_male: temporaryWorkers.highly_skilled_male,
       temporary_highly_skilled_female: temporaryWorkers.highly_skilled_female,
       temporary_apprentice_male: temporaryWorkers.apprentice_male,
@@ -854,8 +803,6 @@ export default function ASEForm({
       contract_skilled_female: contractLabour.skilled_female,
       contract_highly_skilled_male: contractLabour.highly_skilled_male,
       contract_highly_skilled_female: contractLabour.highly_skilled_female,
-      contract_highly_skilled_male: contractLabour.highly_skilled_male,
-      contract_highly_skilled_female: contractLabour.highly_skilled_female,
 
       // Wages
       wages_paid_unskilled_male: wagesPaid.unskilled_male,
@@ -864,8 +811,6 @@ export default function ASEForm({
       wages_paid_semiskilled_female: wagesPaid.semiskilled_female,
       wages_paid_skilled_male: wagesPaid.skilled_male,
       wages_paid_skilled_female: wagesPaid.skilled_female,
-      wages_paid_highly_skilled_male: wagesPaid.highly_skilled_male,
-      wages_paid_highly_skilled_female: wagesPaid.highly_skilled_female,
       wages_paid_highly_skilled_male: wagesPaid.highly_skilled_male,
       wages_paid_highly_skilled_female: wagesPaid.highly_skilled_female,
 
@@ -880,8 +825,6 @@ export default function ASEForm({
       register_of_employment: registerOfEmployment,
       register_of_leave: registerOfLeave,
       violation_of_provisions: violationOfProvisions,
-      has_directions_ase: hasDirections,
-      ase_directions: hasDirections === "Yes" ? directions.filter((item) => item.trim()) : [],
       has_directions_ase: hasDirections,
       ase_directions: hasDirections === "Yes" ? directions.filter((item) => item.trim()) : [],
       additional_remarks: additionalRemarks,
@@ -987,94 +930,6 @@ export default function ASEForm({
             onChangeText={setCategoryOfBusiness}
             placeholder="Enter Category of Business"
             maxLength={255}
-        {/* ===== SECTION 4: Establishment / Employer Details ===== */}
-        <SectionTitle>Establishment / Employer Details</SectionTitle>
-
-        <View style={styles.formGroup}>
-          <Label required>
-            Name and address of Employer / Proprietor / Managing Director /
-            Partner / Manager / Contractor
-          </Label>
-          <TextInputField
-            value={nameAddressOfEmployer}
-            onChangeText={setNameAddressOfEmployer}
-            placeholder="Enter Details"
-            maxLength={255}
-          />
-          {errors.name_address_of_employer && (
-            <ErrorText>{errors.name_address_of_employer}</ErrorText>
-          )}
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>Name and Address of the Establishment</Label>
-          <TextInputField
-            value={establishmentName}
-            onChangeText={setEstablishmentName}
-            placeholder="Enter Details"
-            maxLength={255}
-          />
-          {errors.establishment_name && (
-            <ErrorText>{errors.establishment_name}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label required>Labour Identification Number (LIN)</Label>
-          <TextInputField
-            value={lin}
-            onChangeText={setLin}
-            placeholder="Enter Details"
-            maxLength={255}
-          />
-          {errors.lin && (
-            <ErrorText>{errors.lin}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>Date of Application</Label>
-          <TextInputField
-            value={dateOfApplication}
-            onChangeText={setDateOfApplication}
-            placeholder="DD-MM-YYYY"
-            maxLength={10}
-          />
-          {errors.date_of_application && (
-            <ErrorText>{errors.date_of_application}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>Nature of Business</Label>
-          <TextInputField
-            value={natureOfBusiness}
-            onChangeText={setNatureOfBusiness}
-            placeholder="Enter Nature of Business"
-            maxLength={255}
-          />
-          {errors.nature_of_business && (
-            <ErrorText>{errors.nature_of_business}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>Number of Employees</Label>
-          <TextInputField
-            value={String(noOfEmployees)}
-            onChangeText={(text) =>
-              setNoOfEmployees(text.replace(/[^0-9]/g, ""))
-            }
-            placeholder="Enter number of employees"
-            keyboardType="numeric"
-          />
-          {errors.no_of_employees && (
-            <ErrorText>{errors.no_of_employees}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>Category of Business</Label>
-          <TextInputField
-            value={categoryOfBusiness}
-            onChangeText={setCategoryOfBusiness}
-            placeholder="Enter Category of Business"
-            maxLength={255}
           />
           {errors.category_of_business && (
             <ErrorText>{errors.category_of_business}</ErrorText>
@@ -1114,49 +969,7 @@ export default function ASEForm({
             onChangeText={setContactNumberEmail}
             placeholder="Enter Details"
             maxLength={255}
-          {errors.category_of_business && (
-            <ErrorText>{errors.category_of_business}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>Date of expiry of previous license</Label>
-          <TextInputField
-            value={dateOfExpiryPreviousLicense}
-            onChangeText={setDateOfExpiryPreviousLicense}
-            placeholder="DD-MM-YYYY"
-            maxLength={10}
           />
-          {errors.date_of_expiry_previous_license && (
-            <ErrorText>{errors.date_of_expiry_previous_license}</ErrorText>
-          )}
-        </View>
-        <View style={styles.formGroup}>
-          <Label>No. of workers mentioned in previous license</Label>
-          <TextInputField
-            value={String(previousLicenseWorkerCount)}
-            onChangeText={(text) =>
-              setPreviousLicenseWorkerCount(text.replace(/[^0-9]/g, ""))
-            }
-            placeholder="Enter number of workers"
-            keyboardType="numeric"
-          />
-          {errors.previous_license_worker_count && (
-            <ErrorText>{errors.previous_license_worker_count}</ErrorText>
-          )}
-        </View>
-
-        <View style={styles.formGroup}>
-          <Label required>Contact Number and e-mail</Label>
-          <TextInputField
-            value={contactNumberEmail}
-            onChangeText={setContactNumberEmail}
-            placeholder="Enter Details"
-            maxLength={255}
-          />
-          {errors.contact_number_email && (
-            <ErrorText>{errors.contact_number_email}</ErrorText>
-          )}
-        </View>
           {errors.contact_number_email && (
             <ErrorText>{errors.contact_number_email}</ErrorText>
           )}
@@ -1211,16 +1024,6 @@ export default function ASEForm({
             <ErrorText>{errors.certificate_registration_date}</ErrorText>
           )}
         </View>
-          <RadioGroup
-            options={yesNoOptions}
-            selected={certificateRegistrationDate}
-            onSelect={setCertificateRegistrationDate}
-            required
-          />
-          {errors.certificate_registration_date && (
-            <ErrorText>{errors.certificate_registration_date}</ErrorText>
-          )}
-        </View>
 
         <View style={styles.formGroup}>
           <Label required>Registration Number</Label>
@@ -1249,21 +1052,7 @@ export default function ASEForm({
             <ErrorText>{errors.certificate_renewal_obtained}</ErrorText>
           )}
         </View>
-          <RadioGroup
-            options={yesNoOptions}
-            selected={certificateRenewalObtained}
-            onSelect={setCertificateRenewalObtained}
-            required
-          />
-          {errors.certificate_renewal_obtained && (
-            <ErrorText>{errors.certificate_renewal_obtained}</ErrorText>
-          )}
-        </View>
 
-        <View style={styles.formGroup}>
-          <Label required>
-            Whether Registration / Renewal Certificate displayed or not (under
-            Sec-6)
         <View style={styles.formGroup}>
           <Label required>
             Whether Registration / Renewal Certificate displayed or not (under
@@ -1274,11 +1063,6 @@ export default function ASEForm({
             onChangeText={setWhetherCertificateDisplayed}
             placeholder="Enter Details"
             maxLength={255}
-          <TextInputField
-            value={whetherCertificateDisplayed}
-            onChangeText={setWhetherCertificateDisplayed}
-            placeholder="Enter Details"
-            maxLength={255}
           />
           {errors.whether_certificate_displayed && (
             <ErrorText>{errors.whether_certificate_displayed}</ErrorText>
@@ -1291,40 +1075,6 @@ export default function ASEForm({
           <Label required>1. Intimation Obtained (Section 7)</Label>
           <SelectDropdown value={intimationObtained} onSelect={setIntimationObtained} options={yesNoOptions} />
         </View>
-          {errors.whether_certificate_displayed && (
-            <ErrorText>{errors.whether_certificate_displayed}</ErrorText>
-          )}
-        </View>
-
-        {/* ===== SECTION 2: Inspection Table - Intimation, Women Employees, Overtime and Leave ===== */}
-        <SectionTitle>Inspection Criteria</SectionTitle>
-        <View style={styles.formGroup}>
-          <Label required>1. Intimation Obtained (Section 7)</Label>
-          <SelectDropdown value={intimationObtained} onSelect={setIntimationObtained} options={yesNoOptions} />
-        </View>
-
-        <SectionTitle>Engagement of Women Employees in Night Shifts (Section 11(2))</SectionTitle>
-        {[
-          ["Written Consent Taken", womenWrittenConsent, setWomenWrittenConsent, "women_written_consent_ase"],
-          ["Women Security Guards Available", womenSecurityGuards, setWomenSecurityGuards, "women_security_guards_ase"],
-          ["CCTV Available", cctvAvailable, setCctvAvailable, "cctv_available_ase"],
-          ["Transportation Provided", transportationProvided, setTransportationProvided, "transportation_provided_ase"],
-          ["Separate Restrooms Provided", separateRestrooms, setSeparateRestrooms, "separate_restrooms_ase"],
-        ].map(([label, value, setter, key]: any) => (
-          <View style={styles.formGroup} key={key}>
-            <Label required>{label}</Label>
-            <SelectDropdown value={value} onSelect={setter} options={yesNoOptions} />
-          </View>
-        ))}
-
-        <View style={styles.formGroup}>
-          <Label required>Overtime Wages Paid for Extra Working Hours (Section 14)</Label>
-          <SelectDropdown value={overtimeWagesPaid} onSelect={setOvertimeWagesPaid} options={yesNoOptions} />
-        </View>
-        <View style={styles.formGroup}>
-          <Label required>Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)</Label>
-          <SelectDropdown value={leavesAndHolidaysProvided} onSelect={setLeavesAndHolidaysProvided} options={yesNoOptions} />
-        </View>
 
         <SectionTitle>Engagement of Women Employees in Night Shifts (Section 11(2))</SectionTitle>
         {[
@@ -1350,8 +1100,6 @@ export default function ASEForm({
         </View>
 
 
-        {/* ===== Additional Inspection Criteria ===== */}
-        <SectionTitle>Other Inspection Criteria</SectionTitle>
         {/* ===== Additional Inspection Criteria ===== */}
         <SectionTitle>Other Inspection Criteria</SectionTitle>
 
@@ -1582,8 +1330,6 @@ export default function ASEForm({
 
         {/* ===== SECTION 1: Workplace Safety and Health Measures ===== */}
         <SectionTitle>Workplace Safety and Health Measures</SectionTitle>
-        {/* ===== SECTION 1: Workplace Safety and Health Measures ===== */}
-        <SectionTitle>Workplace Safety and Health Measures</SectionTitle>
 
         <Row>
           <Label>Ensuring proper cleanliness in the workplace (Section 12)</Label>
@@ -1633,16 +1379,7 @@ export default function ASEForm({
             onValueChange={setAccidentPrevention}
           />
         </Row>
-          <Switch
-            value={accidentPrevention}
-            onValueChange={setAccidentPrevention}
-          />
-        </Row>
 
-        <Row>
-          <Label>Drinking Water (Section 18)</Label>
-          <Switch value={drinkingWater} onValueChange={setDrinkingWater} />
-        </Row>
         <Row>
           <Label>Drinking Water (Section 18)</Label>
           <Switch value={drinkingWater} onValueChange={setDrinkingWater} />
@@ -1657,25 +1394,7 @@ export default function ASEForm({
           <Label>First Aid (Section 19)</Label>
           <Switch value={firstAid} onValueChange={setFirstAid} />
         </Row>
-        <Row>
-          <Label>Latrine & Urinal (Section 19)</Label>
-          <Switch value={latrineUrinal} onValueChange={setLatrineUrinal} />
-        </Row>
 
-        <Row>
-          <Label>First Aid (Section 19)</Label>
-          <Switch value={firstAid} onValueChange={setFirstAid} />
-        </Row>
-
-        <Row>
-          <Label>Creche Facility (Section 20)</Label>
-          <Switch value={crecheFacility} onValueChange={setCrecheFacility} />
-        </Row>
-
-        <Row>
-          <Label>Canteen (Section 22)</Label>
-          <Switch value={canteen} onValueChange={setCanteen} />
-        </Row>
         <Row>
           <Label>Creche Facility (Section 20)</Label>
           <Switch value={crecheFacility} onValueChange={setCrecheFacility} />
@@ -1690,7 +1409,6 @@ export default function ASEForm({
         <WorkerTable
           title="Number of workers employed (Permanent / Regular Workers)"
           categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           data={permanentWorkers}
           onChange={(field, value) =>
             setPermanentWorkers({ ...permanentWorkers, [field]: value })
@@ -1700,7 +1418,6 @@ export default function ASEForm({
         {/* ===== SECTION 6: Temporary/Casual Workers ===== */}
         <WorkerTable
           title="Number of workers employed (Temporary/Casual worker)"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           data={temporaryWorkers}
           onChange={(field, value) =>
@@ -1713,7 +1430,6 @@ export default function ASEForm({
         <WorkerTable
           title="Number of workers employed (Contract labour)"
           categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           data={contractLabour}
           onChange={(field, value) =>
             setContractLabour({ ...contractLabour, [field]: value })
@@ -1723,7 +1439,6 @@ export default function ASEForm({
         {/* ===== SECTION 8: Rate of Wages Paid ===== */}
         <WorkerTable
           title="Rate of wages paid"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
           data={wagesPaid}
           onChange={(field, value) =>
@@ -1878,31 +1593,21 @@ export default function ASEForm({
           {errors.has_directions_ase && <ErrorText>{errors.has_directions_ase}</ErrorText>}
         </View>
         {hasDirections === "Yes" && directions.map((direction, index) => (
-        <View style={styles.formGroup}>
-          <Label required>Is there any directions to be mentioned?</Label>
-          <SelectDropdown value={hasDirections} onSelect={(value) => { setHasDirections(value); if (value === "No") setDirections([""]); }} options={yesNoOptions} />
-          {errors.has_directions_ase && <ErrorText>{errors.has_directions_ase}</ErrorText>}
-        </View>
-        {hasDirections === "Yes" && directions.map((direction, index) => (
           <View key={index} style={styles.directionRow}>
             <View style={{ flex: 1 }}>
-              <TextInputField value={direction} onChangeText={(val) => updateDirection(index, val)} placeholder="Enter Direction" />
               <TextInputField value={direction} onChangeText={(val) => updateDirection(index, val)} placeholder="Enter Direction" />
             </View>
             {index === 0 ? (
               <TouchableOpacity style={styles.addDirectionBtn} onPress={addDirection}>
-              <TouchableOpacity style={styles.addDirectionBtn} onPress={addDirection}>
                 <Text style={styles.addDirectionBtnText}>Add</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={styles.removeDirectionBtn} onPress={() => removeDirection(index)}>
               <TouchableOpacity style={styles.removeDirectionBtn} onPress={() => removeDirection(index)}>
                 <Text style={styles.removeDirectionBtnText}>Remove</Text>
               </TouchableOpacity>
             )}
           </View>
         ))}
-        {errors.ase_directions && <ErrorText>{errors.ase_directions}</ErrorText>}
         {errors.ase_directions && <ErrorText>{errors.ase_directions}</ErrorText>}
 
         {/* Remarks */}

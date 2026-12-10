@@ -1,10 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Image,
-    Text,
-    View,
+  ActivityIndicator,
+  Image,
+  Text,
+  View,
 } from "react-native";
 import { API } from "../services/api";
 

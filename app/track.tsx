@@ -1,3 +1,4 @@
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react-native";
@@ -31,9 +32,19 @@ type TrackApplication = {
     officerRole: string;
     status: string;
     heldFor: string;
+    noOfWorkers?: number;
+    isComplaintBased?: boolean;
 };
 
-const LOCATION_FILTER_ROLE_IDS = [2, 3, 4, 5]; // LC, AddLC/ADLC, DLC, ALC
+type ViewType = "" | "regular" | "complaint";
+
+const LOCATION_FILTER_ROLE_IDS = [2, 3, 4];
+
+const VIEW_TYPE_OPTIONS: { label: string; value: ViewType }[] = [
+    { label: "All", value: "" },
+    { label: "Regular", value: "regular" },
+    { label: "Complaint", value: "complaint" },
+];
 
 export default function TrackScreen() {
     const [applications, setApplications] = useState<TrackApplication[]>([]);
@@ -52,6 +63,8 @@ export default function TrackScreen() {
     const [locations, setLocations] = useState<string[]>([]);
     const [showLocationDropdown, setShowLocationDropdown] = useState(false);
     const [locationSearch, setLocationSearch] = useState("");
+
+    const [selectedViewType, setSelectedViewType] = useState<ViewType>("");
 
     const [showReminder, setShowReminder] = useState(false);
     const [selectedApplication, setSelectedApplication] =
@@ -72,9 +85,8 @@ export default function TrackScreen() {
         [locations, locationSearch]
     );
 
-    // Read the authenticated user's role from the same dashboard endpoint
-    // used by the Dashboard screen. Do not rely on a client-side role value
-    // for authorization; the Laravel API remains authoritative.
+    // Read the authenticated user's role from the dashboard endpoint.
+    // This controls UI visibility only. The Laravel API enforces access.
     useEffect(() => {
         let active = true;
 
@@ -97,6 +109,11 @@ export default function TrackScreen() {
 
                 if (active && Number.isFinite(id)) {
                     setRoleId(id);
+                } else if (active) {
+                    Alert.alert(
+                        "Error",
+                        "Unable to identify your user role."
+                    );
                 }
             } catch (error: any) {
                 console.log(
@@ -125,46 +142,58 @@ export default function TrackScreen() {
         };
     }, []);
 
-    const loadApplications = useCallback(async (pageNumber = 1) => {
-        const requestId = ++requestSequenceRef.current;
-        setLoading(true);
+    const loadApplications = useCallback(
+        async (pageNumber = 1) => {
+            const requestId = ++requestSequenceRef.current;
+            setLoading(true);
 
-        try {
-            const response = await getTrackApplications(
-                pageNumber,
-                search.trim(),
-                canFilterByLocation ? selectedLocation : ""
-            );
-
-            if (requestId !== requestSequenceRef.current) return;
-
-            const paginator = response?.applications;
-            const pageData: TrackApplication[] = paginator?.data ?? [];
-
-            setApplications(pageData);
-            setPage(Number(paginator?.current_page ?? pageNumber));
-            setLastPage(Math.max(1, Number(paginator?.last_page ?? 1)));
-            setTotal(Number(paginator?.total ?? pageData.length));
-            setPerPage(Number(paginator?.per_page ?? 10));
-            setLocations(Array.isArray(response?.locations) ? response.locations : []);
-        } catch (error: any) {
-            if (requestId === requestSequenceRef.current) {
-                console.log("Track Applications error:", error?.response?.data || error);
-                Alert.alert(
-                    "Error",
-                    error?.response?.data?.message || "Unable to load applications."
+            try {
+                const response = await getTrackApplications(
+                    pageNumber,
+                    search.trim(),
+                    canFilterByLocation ? selectedLocation : "",
+                    selectedViewType
                 );
-            }
-        } finally {
-            if (requestId === requestSequenceRef.current) {
-                setLoading(false);
-                setRefreshing(false);
-            }
-        }
-    }, [search, selectedLocation, canFilterByLocation]);
 
-    // Wait until the role is known before making the first request.
-    // Search/location changes reset the paginator to page one.
+                if (requestId !== requestSequenceRef.current) return;
+
+                const paginator = response?.applications;
+                const pageData: TrackApplication[] = paginator?.data ?? [];
+
+                setApplications(pageData);
+                setPage(Number(paginator?.current_page ?? pageNumber));
+                setLastPage(Math.max(1, Number(paginator?.last_page ?? 1)));
+                setTotal(Number(paginator?.total ?? pageData.length));
+                setPerPage(Number(paginator?.per_page ?? 10));
+                setLocations(
+                    Array.isArray(response?.locations)
+                        ? response.locations
+                        : []
+                );
+            } catch (error: any) {
+                if (requestId === requestSequenceRef.current) {
+                    console.log(
+                        "Track Applications error:",
+                        error?.response?.data || error
+                    );
+
+                    Alert.alert(
+                        "Error",
+                        error?.response?.data?.message ||
+                            "Unable to load applications."
+                    );
+                }
+            } finally {
+                if (requestId === requestSequenceRef.current) {
+                    setLoading(false);
+                    setRefreshing(false);
+                }
+            }
+        },
+        [search, selectedLocation, canFilterByLocation, selectedViewType]
+    );
+
+    // Reload from page one whenever search, location or application type changes.
     useEffect(() => {
         if (roleLoading || roleId === null) return;
 
@@ -173,10 +202,25 @@ export default function TrackScreen() {
         }, 400);
 
         return () => clearTimeout(delay);
-    }, [roleLoading, roleId, search, selectedLocation, loadApplications]);
+    }, [
+        roleLoading,
+        roleId,
+        search,
+        selectedLocation,
+        selectedViewType,
+        loadApplications,
+    ]);
 
     const changePage = (nextPage: number) => {
-        if (nextPage < 1 || nextPage > lastPage || nextPage === page || loading) return;
+        if (
+            nextPage < 1 ||
+            nextPage > lastPage ||
+            nextPage === page ||
+            loading
+        ) {
+            return;
+        }
+
         loadApplications(nextPage);
     };
 
@@ -184,12 +228,6 @@ export default function TrackScreen() {
         setRefreshing(true);
         await loadApplications(page);
     };
-
-    const pageNumbers = useMemo(() => {
-        const start = Math.max(1, Math.min(page - 2, lastPage - 4));
-        const end = Math.min(lastPage, start + 4);
-        return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
-    }, [page, lastPage]);
 
     const firstRecord = total === 0 ? 0 : (page - 1) * perPage + 1;
     const lastRecord = Math.min(page * perPage, total);
@@ -200,7 +238,9 @@ export default function TrackScreen() {
                 <AppHeader />
                 <SafeAreaView style={styles.loader}>
                     <ActivityIndicator size="large" color="#2563EB" />
-                    <Text style={styles.loadingText}>Loading applications...</Text>
+                    <Text style={styles.loadingText}>
+                        Loading applications...
+                    </Text>
                 </SafeAreaView>
             </>
         );
@@ -209,6 +249,7 @@ export default function TrackScreen() {
     return (
         <>
             <AppHeader />
+
             <SafeAreaView style={styles.container}>
                 <FlatList
                     data={applications}
@@ -227,8 +268,11 @@ export default function TrackScreen() {
                                 >
                                     <ArrowLeft size={22} color="#2563EB" />
                                 </TouchableOpacity>
+
                                 <View style={{ flex: 1 }}>
-                                    <Text style={styles.title}>Track Applications</Text>
+                                    <Text style={styles.title}>
+                                        Track Applications
+                                    </Text>
                                     <Text style={styles.subtitle}>
                                         Track and monitor application progress
                                     </Text>
@@ -236,6 +280,7 @@ export default function TrackScreen() {
                             </View>
 
                             <Text style={styles.label}>Search</Text>
+
                             <TextInput
                                 placeholder="Reference No / Officer Name"
                                 style={styles.input}
@@ -245,20 +290,67 @@ export default function TrackScreen() {
                                 autoCapitalize="none"
                             />
 
+                            {/* Application type filter */}
+                            <Text style={styles.label}>
+                                Application Type
+                            </Text>
+
+                            <View style={styles.viewTypeContainer}>
+                                {VIEW_TYPE_OPTIONS.map((option) => {
+                                    const isSelected =
+                                        selectedViewType === option.value;
+
+                                    return (
+                                        <TouchableOpacity
+                                            key={option.value || "all"}
+                                            style={[
+                                                styles.viewTypeButton,
+                                                isSelected &&
+                                                    styles.viewTypeButtonActive,
+                                            ]}
+                                            onPress={() =>
+                                                setSelectedViewType(option.value)
+                                            }
+                                            disabled={loading}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.viewTypeButtonText,
+                                                    isSelected &&
+                                                        styles.viewTypeButtonTextActive,
+                                                ]}
+                                            >
+                                                {option.label}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+
                             {canFilterByLocation && (
                                 <>
-                                    <Text style={styles.label}>Submission Location</Text>
+                                    <Text style={styles.label}>
+                                        Submission Location
+                                    </Text>
+
                                     <TouchableOpacity
                                         style={styles.dropdown}
-                                        onPress={() => setShowLocationDropdown(true)}
+                                        onPress={() =>
+                                            setShowLocationDropdown(true)
+                                        }
                                     >
                                         <Text
                                             style={{
-                                                color: selectedLocation ? "#111827" : "#94A3B8",
-                                                fontWeight: selectedLocation ? "600" : "400",
+                                                color: selectedLocation
+                                                    ? "#111827"
+                                                    : "#94A3B8",
+                                                fontWeight: selectedLocation
+                                                    ? "600"
+                                                    : "400",
                                             }}
                                         >
-                                            {selectedLocation || "All Submission Locations"}
+                                            {selectedLocation ||
+                                                "All Submission Locations"}
                                         </Text>
                                     </TouchableOpacity>
 
@@ -266,22 +358,30 @@ export default function TrackScreen() {
                                         visible={showLocationDropdown}
                                         animationType="slide"
                                         transparent
-                                        onRequestClose={() => setShowLocationDropdown(false)}
+                                        onRequestClose={() =>
+                                            setShowLocationDropdown(false)
+                                        }
                                     >
                                         <Pressable
                                             style={styles.modalOverlay}
-                                            onPress={() => setShowLocationDropdown(false)}
+                                            onPress={() =>
+                                                setShowLocationDropdown(false)
+                                            }
                                         >
-                                            <Pressable style={styles.modalContent}>
+                                            <Pressable
+                                                style={styles.modalContent}
+                                            >
                                                 <Text style={styles.modalTitle}>
                                                     Select Submission Location
                                                 </Text>
+
                                                 <TextInput
                                                     placeholder="Search location..."
                                                     value={locationSearch}
                                                     onChangeText={setLocationSearch}
                                                     style={styles.locationSearch}
                                                 />
+
                                                 <FlatList
                                                     data={filteredLocations}
                                                     keyExtractor={(item) => item}
@@ -291,13 +391,24 @@ export default function TrackScreen() {
                                                             style={styles.dropdownItem}
                                                             onPress={() => {
                                                                 setSelectedLocation(
-                                                                    item === "All Submission Locations" ? "" : item
+                                                                    item ===
+                                                                        "All Submission Locations"
+                                                                        ? ""
+                                                                        : item
                                                                 );
                                                                 setLocationSearch("");
-                                                                setShowLocationDropdown(false);
+                                                                setShowLocationDropdown(
+                                                                    false
+                                                                );
                                                             }}
                                                         >
-                                                            <Text style={styles.dropdownItemText}>{item}</Text>
+                                                            <Text
+                                                                style={
+                                                                    styles.dropdownItemText
+                                                                }
+                                                            >
+                                                                {item}
+                                                            </Text>
                                                         </TouchableOpacity>
                                                     )}
                                                 />
@@ -306,6 +417,13 @@ export default function TrackScreen() {
                                     </Modal>
                                 </>
                             )}
+
+                            <View style={styles.resultSummary}>
+                                <Text style={styles.resultSummaryText}>
+                                    Showing {firstRecord}-{lastRecord} of {total}{" "}
+                                    applications
+                                </Text>
+                            </View>
                         </>
                     }
                     renderItem={({ item }) => (
@@ -319,7 +437,9 @@ export default function TrackScreen() {
                             onHistory={() =>
                                 router.push({
                                     pathname: "/track-history",
-                                    params: { applRefNo: item.applRefNo },
+                                    params: {
+                                        applRefNo: item.applRefNo,
+                                    },
                                 })
                             }
                             onReminder={() => {
@@ -330,13 +450,14 @@ export default function TrackScreen() {
                     )}
                     ListEmptyComponent={
                         !loading ? (
-                            <Text style={styles.emptyText}>No applications found.</Text>
+                            <Text style={styles.emptyText}>
+                                No applications found.
+                            </Text>
                         ) : null
                     }
-
                 />
 
-                {/* Pagination footer - styled to match the Applications page */}
+                {/* Pagination footer */}
                 {lastPage > 1 && (
                     <View style={styles.paginationWrapper}>
                         <View style={styles.paginationContainer}>
@@ -352,30 +473,49 @@ export default function TrackScreen() {
                             </TouchableOpacity>
 
                             <View style={styles.pageNumbers}>
-                                {Array.from({ length: lastPage }, (_, index) => index + 1)
+                                {Array.from(
+                                    { length: lastPage },
+                                    (_, index) => index + 1
+                                )
                                     .filter(
                                         (number) =>
                                             number === 1 ||
                                             number === lastPage ||
-                                            (number >= page - 1 && number <= page + 1),
+                                            (number >= page - 1 &&
+                                                number <= page + 1)
                                     )
                                     .map((number, index, visiblePages) => (
                                         <React.Fragment key={number}>
-                                            {index > 0 && visiblePages[index - 1] !== number - 1 && (
-                                                <Text style={styles.pageEllipsis}>...</Text>
-                                            )}
+                                            {index > 0 &&
+                                                visiblePages[index - 1] !==
+                                                    number - 1 && (
+                                                    <Text
+                                                        style={
+                                                            styles.pageEllipsis
+                                                        }
+                                                    >
+                                                        ...
+                                                    </Text>
+                                                )}
+
                                             <TouchableOpacity
                                                 style={[
                                                     styles.pageNumberButton,
-                                                    page === number && styles.pageNumberButtonActive,
+                                                    page === number &&
+                                                        styles.pageNumberButtonActive,
                                                 ]}
-                                                onPress={() => changePage(number)}
-                                                disabled={loading || page === number}
+                                                onPress={() =>
+                                                    changePage(number)
+                                                }
+                                                disabled={
+                                                    loading || page === number
+                                                }
                                             >
                                                 <Text
                                                     style={[
                                                         styles.pageNumberText,
-                                                        page === number && styles.pageNumberTextActive,
+                                                        page === number &&
+                                                            styles.pageNumberTextActive,
                                                     ]}
                                                 >
                                                     {number}
@@ -388,7 +528,8 @@ export default function TrackScreen() {
                             <TouchableOpacity
                                 style={[
                                     styles.pageButton,
-                                    page === lastPage && styles.pageButtonDisabled,
+                                    page === lastPage &&
+                                        styles.pageButtonDisabled,
                                 ]}
                                 onPress={() => changePage(page + 1)}
                                 disabled={page === lastPage || loading}
@@ -396,11 +537,15 @@ export default function TrackScreen() {
                                 <ChevronRight size={16} color="#FFFFFF" />
                             </TouchableOpacity>
                         </View>
+
                         {loading && (
                             <ActivityIndicator
                                 size="small"
                                 color="#1a1a4e"
-                                style={{ position: "absolute", right: 12 }}
+                                style={{
+                                    position: "absolute",
+                                    right: 12,
+                                }}
                             />
                         )}
                     </View>
@@ -436,7 +581,6 @@ const styles = StyleSheet.create({
     },
     content: {
         padding: 16,
-        // Keep the last card clear of the fixed pagination dock.
         paddingBottom: 24,
     },
     title: {
@@ -464,6 +608,32 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         marginBottom: 16,
     },
+    viewTypeContainer: {
+        flexDirection: "row",
+        backgroundColor: "#E8EDF5",
+        borderRadius: 10,
+        padding: 4,
+        marginBottom: 18,
+        gap: 5,
+    },
+    viewTypeButton: {
+        flex: 1,
+        paddingVertical: 11,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    viewTypeButtonActive: {
+        backgroundColor: "#1a1a4e",
+    },
+    viewTypeButtonText: {
+        color: "#475569",
+        fontSize: 13,
+        fontWeight: "600",
+    },
+    viewTypeButtonTextActive: {
+        color: "#FFFFFF",
+    },
     dropdown: {
         backgroundColor: "#fff",
         borderRadius: 10,
@@ -472,6 +642,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 15,
         paddingVertical: 14,
         marginBottom: 20,
+    },
+    resultSummary: {
+        marginBottom: 12,
+    },
+    resultSummaryText: {
+        color: "#64748B",
+        fontSize: 12,
     },
     emptyText: {
         textAlign: "center",
@@ -527,7 +704,6 @@ const styles = StyleSheet.create({
         marginBottom: 15,
         color: "#1E293B",
     },
-    // Pagination styles intentionally match app/applications.tsx
     paginationWrapper: {
         backgroundColor: "#fff",
         borderTopWidth: 1,

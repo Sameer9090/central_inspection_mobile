@@ -23,7 +23,6 @@ export default function CommonForm({
   common,
   eodbCommon,
   eodbAse,
-  eodbAse,
   user,
   onSave,
   gpsAcquiring,
@@ -33,7 +32,6 @@ export default function CommonForm({
   application: any;
   common: any;
   eodbCommon: any;
-  eodbAse: any;
   eodbAse: any;
   user: any;
   onSave: (formData: any) => Promise<any>;
@@ -74,32 +72,21 @@ export default function CommonForm({
     common?.common_data?.establishment?.district ||
     eodbCommon?.establishment?.district ||
     "";
-   
+
 
   const normalizedDistrict =
     districtValue?.toLowerCase() === "kamrup metro"
-        ? "Kamrup Metropolitan"
-        : districtValue;
+      ? "Kamrup Metropolitan"
+      : districtValue;
 
 
   const [district, setDistrict] = useState(normalizedDistrict);
   const [wardNo, setWardNo] = useState(common?.common_data?.establishment?.ward_no || "");
   const [pincode, setPincode] = useState(common?.common_data?.establishment?.pincode || eodbCommon?.establishment?.pincode || "");
+  const [combined, setCombined] = useState(common?.selected_types?.includes("combined") || false);
+  const [ase, setAse] = useState(common?.selected_types?.includes("ase") || false);
   const [contract, setContract] = useState(common?.selected_types?.includes("contract") || false);
   const [minimumWage, setMinimumWage] = useState(common?.selected_types?.includes("minimumwage") || false);
-  const workerCountValue = eodbAse?.no_of_employees;
-  const workerCount = Number(workerCountValue);
-  const hasWorkerCount =
-    workerCountValue !== null &&
-    workerCountValue !== undefined &&
-    String(workerCountValue).trim() !== "" &&
-    Number.isFinite(workerCount) &&
-    workerCount >= 0;
-  const automaticForm = hasWorkerCount
-    ? workerCount > 10
-      ? "combined"
-      : "ase"
-    : null;
   const [dateOfInspection, setDateOfInspection] = useState(
     common?.common_data?.inspector?.date || new Date().toISOString().split("T")[0],
   );
@@ -394,19 +381,15 @@ export default function CommonForm({
     }
 
     try {
-      if (!hasWorkerCount || !automaticForm) {
-        setSaving(false);
-        Alert.alert(
-          "Worker Count Unavailable",
-          "The establishment worker count could not be retrieved from EODB. Please refresh the application details and try again."
-        );
-        return;
-      }
+      const formSelector: string[] = [
+        isMoreThan9Workers ? "combined" : "ase",
+      ];
 
-      // The main inspection form is selected automatically from the EODB worker count.
-      const formSelector: string[] = [automaticForm];
       if (contract) formSelector.push("contract");
       if (minimumWage) formSelector.push("minimumwage");
+
+      console.log("WORKER COUNT:", numberOfWorkers);
+      console.log("FORM SELECTOR:", formSelector);
 
       // TEMPORARY DEBUG: Check inspector signature value
       const signatureDebug = inspectorSignPath;
@@ -638,7 +621,7 @@ export default function CommonForm({
       />
       {getFieldError("est_address_2") ? <Text style={styles.fieldError}>{getFieldError("est_address_2")}</Text> : null}
 
-      <Text style={styles.label}>Address 3</Text>
+      <Text style={styles.label}>Town/Village</Text>
       <TextInput
         style={styles.input}
         value={address3}
@@ -808,11 +791,11 @@ export default function CommonForm({
         </View>
       )}
       <View style={[styles.switchRow, hasFieldError("form_selector") && styles.switchRowError]}>
-        <Text>Contract Labour (Optional)</Text>
+        <Text>Contract Labour</Text>
         <Switch value={contract} onValueChange={setContract} />
       </View>
       <View style={[styles.switchRow, hasFieldError("form_selector") && styles.switchRowError]}>
-        <Text>Minimum Wage (Optional)</Text>
+        <Text>Minimum Wage</Text>
         <Switch value={minimumWage} onValueChange={setMinimumWage} />
       </View>
       {getFieldError("form_selector") ? <Text style={styles.fieldError}>{getFieldError("form_selector")}</Text> : null}

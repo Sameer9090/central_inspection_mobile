@@ -136,6 +136,7 @@ export default function DashboardScreen() {
       });
 
       if (response.data.success) {
+        console.log("Dashboard response:", JSON.stringify(response.data, null, 2));
         const data = response.data.data;
         setUser(data.user);
         setAnalytics(data.analytics || null);
@@ -257,11 +258,21 @@ export default function DashboardScreen() {
     ];
 
     return allCards.filter((card) => {
+      // Applications in Queue is intended for officer-level logins,
+      // not LC, ADLC or DLC (roles 2, 3 and 4).
+      if (
+        card.route === "/applications" &&
+        [2, 3, 4].includes(Number(user?.role_id))
+      ) {
+        return false;
+      }
+
       if (card.route === "/track") {
         return true;
       }
-      // ✅ FIXED: Type-safe comparison
-      return typeof card.value === 'number' && card.value > 0;
+
+      // Keep the existing visibility rule for all other dashboard cards.
+      return typeof card.value === "number" && card.value > 0;
     });
   };
 
@@ -515,26 +526,20 @@ export default function DashboardScreen() {
                         </Text>
                         <View style={styles.officeStatsRow}>
                           <View style={styles.officeStat}>
-                            <Text style={styles.officeStatValue}>{officer.total_inspections ?? 0}</Text>
-                            <Text style={styles.officeStatLabel}>Total</Text>
+                            <Text style={styles.officeStatValue}>{officer.total_allocated ?? 0}</Text>
+                            <Text style={styles.officeStatLabel}>Total Allocated</Text>
                           </View>
                           <View style={styles.officeStat}>
                             <Text style={[styles.officeStatValue, { color: "#397CC8" }]}>
-                              {officer.submitted_inspections ?? 0}
+                              {officer.forms_submitted ?? 0}
                             </Text>
                             <Text style={styles.officeStatLabel}>Form Submitted</Text>
                           </View>
                           <View style={styles.officeStat}>
                             <Text style={[styles.officeStatValue, { color: "#16845B" }]}>
-                              {officer.completed_inspections ?? 0}
+                              {officer.inspection_closed ?? 0}
                             </Text>
-                            <Text style={styles.officeStatLabel}>Completed</Text>
-                          </View>
-                          <View style={styles.officeStat}>
-                            <Text style={[styles.officeStatValue, { color: "#D28A21" }]}>
-                              {officer.pending_inspections ?? 0}
-                            </Text>
-                            <Text style={styles.officeStatLabel}>Pending</Text>
+                            <Text style={styles.officeStatLabel}>Inspection Closed</Text>
                           </View>
                         </View>
                       </View>

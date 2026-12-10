@@ -435,47 +435,47 @@ const COMBINED_CHECKLIST_PREVIEW = [
             ["accident_register_maintained", "Accident and dangerous occurrence register maintained"],
             ["medical_records_maintained", "Medical examination records maintained"],
             ["contractor_records_maintained", "Records of contractors and contract workers maintained"],
-            ["fines_deductions_register_maintained", "Register of fines and deductions maintained"],
+            ["fines_deductions_register_maintained", "Register of fines and deductions for damage and loss maintained"],
         ]
     },
     {
         title: "B. Safety and Health", fields: [
-            ["fire_extinguishers_available", "re extinguishers available, within validity date and accessible"],
+            ["fire_extinguishers_available", "Fire extinguishers available, within validity date and accessible"],
             ["fire_exits_alarm_working", "Fire exits unobstructed and marked; alarm system working"],
             ["mock_drills_conducted", "Mock drills conducted and recorded"],
             ["machinery_guards_in_place", "Machinery adequately guarded; safety guards in place"],
-            ["lifting_machines_tested", "Lifting machines / pressure vessels tested"],
-            ["electrical_installations_safe", "Electrical installations safe"],
-            ["ventilation_lighting_adequate", "Ventilation and lighting adequate"],
-            ["hazardous_process_controls", "Hazardous process controls in place"],
+            ["lifting_machines_tested", "Lifting machines / pressure vessels tested and certified"],
+            ["electrical_installations_safe", "Electrical installations safe; earthing and cabling in order"],
+            ["ventilation_lighting_adequate", "Adequate ventilation, lighting and temperature control"],
+            ["hazardous_process_controls", "Hazardous process controls in place; safety data available"],
             ["ppe_provided_and_used", "PPE provided, in good condition and used"],
             ["safety_committee_constituted", "Safety committee constituted (if required)"],
-            ["safety_officer_appointed", "Safety officer appointed"],
-            ["emergency_plan_displayed", "Emergency plan displayed"],
-            ["first_aid_facility_available", "First-aid facility available"],
+            ["safety_officer_appointed", "Safety officer appointed (if required)"],
+            ["emergency_plan_displayed", "Emergency plan displayed and workers aware"],
+            ["first_aid_facility_available", "First-aid box stocked; trained first-aider available"],
         ]
     },
     {
         title: "C. Welfare Facilities", fields: [
-            ["safe_drinking_water_available", "Safe drinking water available"],
-            ["toilet_facilities_available", "Toilet facilities available"],
-            ["washing_bathing_facilities", "Washing and bathing facilities"],
+            ["safe_drinking_water_available", "Safe drinking water facilities available"],
+            ["toilet_facilities_available", "Sufficient, clean toilets available, with separate facilities for women"],
+            ["washing_bathing_facilities", "Washing and bathing facilities available"],
             ["canteen_available", "Canteen available (if applicable)"],
-            ["creche_available", "Creche available"],
+            ["creche_available", "Creche available (if applicable)"],
             ["rest_room_available", "Rest room / shelter available"],
-            ["migrant_accommodation_adequate", "Migrant worker accommodation adequate"],
+            ["migrant_accommodation_adequate", "Accommodation for migrant workers adequate (if applicable)"],
         ]
     },
     {
         title: "D. Working Conditions", fields: [
-            ["working_hours_within_limits", "Working hours within limits"],
-            ["rest_intervals_observed", "Rest intervals observed"],
-            ["overtime_within_limits", "Overtime within limits"],
-            ["weekly_rest_and_leave_given", "Weekly rest and leave provided"],
-            ["annual_health_checkup_conducted", "Annual health check-up conducted"],
-            ["women_night_work_safety_ensured", "Women night-shift safety ensured"],
-            ["wages_paid_on_time", "Wages paid on time"],
-            ["principal_employer_responsibility_discharged", "Principal employer responsibilities discharged"],
+            ["working_hours_within_limits", "Daily and weekly working hours within prescribed limits"],
+            ["rest_intervals_observed", "Rest intervals and spread-over observed"],
+            ["overtime_within_limits", "Overtime within prescribed limits and paid at prescribed rates"],
+            ["weekly_rest_and_leave_given", "Weekly rest and leave provided(If not compensatory leave given or not)"],
+            ["annual_health_checkup_conducted", "Annual health check-up conducted (where required)"],
+            ["women_night_work_safety_ensured", "Women's night work: consent, safety and transport ensured"],
+            ["wages_paid_on_time", "Wages paid on time to direct and contract workers"],
+            ["principal_employer_responsibility_discharged", "Principal employer responsibility for contract labour discharged"],
         ]
     },
 ];
@@ -731,25 +731,12 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "CCTV Available", value: data?.cctv_available_ase },
         { label: "Transportation Provided", value: data?.transportation_provided_ase },
         { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
-        { label: "Intimation Obtained (Section 7)", value: data?.intimation_obtained_ase },
-        { label: "Overtime Wages Paid for Extra Working Hours (Section 14)", value: data?.overtime_wages_paid_ase },
-        { label: "Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)", value: data?.leaves_and_holidays_provided_ase },
-    ];
-
-    const womenNightShiftRows = [
-        { label: "Written Consent Taken", value: data?.women_written_consent_ase },
-        { label: "Women Security Guards Available", value: data?.women_security_guards_ase },
-        { label: "CCTV Available", value: data?.cctv_available_ase },
-        { label: "Transportation Provided", value: data?.transportation_provided_ase },
-        { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
     ];
 
     // ── Adolescent Worker Details ──
     const adolescents = data?.adolescent_details_ase || [];
 
     // ── Directions ──
-    const hasDirections = data?.has_directions_ase || ((data?.ase_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
-    const directions = hasDirections === "Yes" ? (data?.ase_directions || []) : [];
     const hasDirections = data?.has_directions_ase || ((data?.ase_directions || []).some((item: any) => String(item ?? "").trim()) ? "Yes" : "No");
     const directions = hasDirections === "Yes" ? (data?.ase_directions || []) : [];
 
@@ -767,9 +754,6 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Inspection Findings */}
             <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
             <InspectionTable rows={findingsRows} />
-
-            <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
-            <InspectionTable rows={womenNightShiftRows} />
 
             <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
             <InspectionTable rows={womenNightShiftRows} />
@@ -842,8 +826,6 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Directions */}
             <Text style={previewStyles.subSectionTitle}>Directions</Text>
             <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
-            <Text style={previewStyles.subSectionTitle}>Directions</Text>
-            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
             {directions.length > 0 && (
                 <>
                     {directions.map((dir: string, idx: number) => (
@@ -869,7 +851,6 @@ function renderWorkerTable(data: any, prefix: string, showApprentice = false) {
         { key: "unskilled", label: "Unskilled" },
         { key: "semiskilled", label: "Semi-Skilled" },
         { key: "skilled", label: "Skilled" },
-        { key: "highly_skilled", label: "Highly Skilled" },
         { key: "highly_skilled", label: "Highly Skilled" },
     ];
 
@@ -959,9 +940,7 @@ function ContractPreview({ data, onEdit }: any) {
         <View style={previewStyles.card}>
             <Text style={previewStyles.sectionTitle}>Contract Labour Inspection Report</Text>
 
-            <Text style={previewStyles.subSectionTitle}>
-                Inspection Report on The Contract Labour (Under Occupational Safety, Health and Working Conditions Code, 2020)
-            </Text>
+           
             <Text style={previewStyles.subSectionTitle}>
                 Inspection Report on The Contract Labour
                 (Under Occupational Safety, Health and Working Conditions Code, 2020)
@@ -980,7 +959,6 @@ function ContractPreview({ data, onEdit }: any) {
             </Text>
             <InspectionTable rows={contractRows.slice(36)} />
 
-            {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
             {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
@@ -1014,14 +992,8 @@ function ContractPreview({ data, onEdit }: any) {
             {hasDirections === "Yes" && directions.filter((dir: any) => String(dir ?? "").trim()).length > 0 && (
                 <View style={previewStyles.nestedCard}>
                     {directions.filter((dir: any) => String(dir ?? "").trim()).map((dir: string, idx: number) => (
-            <Text style={previewStyles.subSectionTitle}>Directions</Text>
-            <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />
-            {hasDirections === "Yes" && directions.filter((dir: any) => String(dir ?? "").trim()).length > 0 && (
-                <View style={previewStyles.nestedCard}>
-                    {directions.filter((dir: any) => String(dir ?? "").trim()).map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
-                </View>
                 </View>
             )}
 
@@ -1087,43 +1059,43 @@ function MWPreview({ data, onEdit }: any) {
         };
     }, [data?.workers_detail_mw]);
     const mwObsRows = [
-        { label: "1. Issue of appointment letters", value: data?.issue_of_appointment_letters_mw },
-        { label: "2. Issue of identity cards", value: data?.issue_of_identity_card_mw },
-        { label: "3. Issue of payslips", value: data?.issue_of_payslip_mw },
-        { label: "4. Applicability of ESIC", value: data?.applicable_of_ESIC_mw },
+        { label: " Issue of appointment letters (Under Section 6(1) of OSH code)", value: data?.issue_of_appointment_letters_mw },
+        { label: " Issue of identity cards", value: data?.issue_of_identity_card_mw },
+        { label: " Issue of payslips (Section 50(3) of Code On wages)", value: data?.issue_of_payslip_mw },
+        { label: " Applicability of ESIC", value: data?.applicable_of_ESIC_mw },
         { label: "    Number of employees covered under ESIC", value: data?.ESIC_mw_no_of_empl },
-        { label: "5. Maintenance of registers against each employee", value: data?.maintenance_of_registers_mw },
-        { label: "6. Whether annual return is submitted", value: data?.whether_annual_rep_submitted_mw },
-        { label: "7. Has any adolescent been employed", value: data?.is_adolescent_employed_mw },
+        { label: " Maintenance of registers against each employee. (As per Section 50(1) of Code on wages)", value: data?.maintenance_of_registers_mw },
+        { label: " Whether annual return is submitted or not ? (under the Section 33(d) of the OSH code)", value: data?.whether_annual_rep_submitted_mw },
+        { label: " Has any adolescent been employed ? (Section 2(1) of the Child and Adolescent Labour P&R Act, 1986)", value: data?.is_adolescent_employed_mw },
     ];
 
     // Section A: Code on Wages Observations
     const sectionARows = [
-        { label: "1. Whether Muster-roll maintained? [Section 50]", value: data?.whether_master_roll_maintained },
-        { label: "2. Whether Register of wages maintained? [Section 50]", value: data?.whether_register_of_wages_maintained },
-        { label: "3. Whether fine and deductions are recorded in appropriate register/form? [Section 50]", value: data?.whether_fine_deductions_recorded_appropriately },
-        { label: "4. Whether Wage Slips in prescribed form are being issued and signature/thumb impression taken? [Section 50(3)]", value: data?.whether_wage_slips_prescribed },
-        { label: "5. Whether Wages are paid on time (under section 17 of the Code on wages)", value: data?.whether_annual_return_form3_submitted },
-        { label: "6. Number of employees where wages were paid after statutory time limit [Section 50]", value: data?.no_of_employees_paid_after_statutory },
-        { label: "7. Whether Overtime Register of workers maintained? [Section 50]", value: data?.whether_overtime_registered },
-        { label: "8. Number of cases where overtime wages were not paid as per Rule 25", value: data?.number_of_cases_where_overtime_wages_not_paid },
-        { label: "9. Whether weekly rest is allowed to the workers? [Section 13]", value: data?.whether_weekly_rest_is_allowed },
-        { label: "10. Whether notices are displayed (Abstract, Inspector name, Schedule of Minimum Rates) [Section 50(2)]", value: data?.whether_notices_displayed_abstract_name_schedule },
-        { label: "11. Whether minimum wages fixed by Govt. are being paid? [Section 5]", value: data?.whether_minimum_wages_fixed_by_govt_paid },
-        { label: "12. Number of employees paid wages less than the minimum rate [Section 5]", value: data?.no_of_employees_paid_at_a_lesser_rate },
+        { label: " Whether Muster-roll maintained? [Section 50]", value: data?.whether_master_roll_maintained },
+        { label: " Whether Register of wages maintained? [Section 50]", value: data?.whether_register_of_wages_maintained },
+        { label: " Whether fine and deductions are recorded in appropriate register/form? [Section 50]", value: data?.whether_fine_deductions_recorded_appropriately },
+        { label: " Whether Wage Slips in prescribed form are being issued and signature/thumb impression taken? [Section 50(3)]", value: data?.whether_wage_slips_prescribed },
+        { label: " Whether Wages are paid on time (under section 17 of the Code on wages)", value: data?.whether_annual_return_form3_submitted },
+        { label: " Number of employees where wages were paid after statutory time limit [Section 50]", value: data?.no_of_employees_paid_after_statutory },
+        { label: " Whether Overtime Register of workers maintained? [Section 50]", value: data?.whether_overtime_registered },
+        { label: " Number of cases where overtime wages were not paid as per Rule 25", value: data?.number_of_cases_where_overtime_wages_not_paid },
+        { label: " Whether weekly rest is allowed to the workers? [Section 13]", value: data?.whether_weekly_rest_is_allowed },
+        { label: " Whether notices are displayed (Abstract, Inspector name, Schedule of Minimum Rates) [Section 50(2)]", value: data?.whether_notices_displayed_abstract_name_schedule },
+        { label: " Whether minimum wages fixed by Govt. are being paid? [Section 5]", value: data?.whether_minimum_wages_fixed_by_govt_paid },
+        { label: " Number of employees paid wages less than the minimum rate [Section 5]", value: data?.no_of_employees_paid_at_a_lesser_rate },
     ];
 
     // Section B: Payment of Wages
     const sectionBRows = [
-        { label: "1. Whether Register of fines has been maintained? [Section 50]", value: data?.whether_register_fines_maintained },
-        { label: "2. Whether Register of Deduction for damage or loss has been maintained? [Section 50]", value: data?.whether_register_deduction_for_damage_maintained },
-        { label: "3. Whether Register of wages has been maintained? [Section 50]", value: data?.whether_register_fines_maintained_rule5 },
-        { label: "4. Whether employees are paid salaries/wages in their bank accounts? [Section 15]", value: data?.whether_salaries_paid_in_their_bank_accounts },
+        { label: " Whether Register of fines has been maintained? [Section 50]", value: data?.whether_register_fines_maintained },
+        { label: " Whether Register of Deduction for damage or loss has been maintained? [Section 50]", value: data?.whether_register_deduction_for_damage_maintained },
+        { label: " Whether Register of wages has been maintained? [Section 50]", value: data?.whether_register_fines_maintained_rule5 },
+        { label: " Whether employees are paid salaries/wages in their bank accounts? [Section 15]", value: data?.whether_salaries_paid_in_their_bank_accounts },
     ];
 
     // Section C: Equal Remuneration
     const sectionCRows = [
-        { label: "1. Whether employer pays equal remuneration to men and women workers for the same work or work of a similar nature? Under section 3 of the code on wages", value: data?.whether_equal_renumeration_paid_men_women_workers },
+        { label: " Whether employer pays equal remuneration to men and women workers for the same work or work of a similar nature? Under section 3 of the code on wages", value: data?.whether_equal_renumeration_paid_men_women_workers },
     ];
 
     const adolescents = Array.isArray(data?.adolescent_details_minimumwage)
@@ -1356,16 +1328,9 @@ function MWPreview({ data, onEdit }: any) {
             ]} />
             {hasDirections === "Yes" && directions.length > 0 && (
                 <View style={{ marginBottom: 10 }}>
-            <Text style={previewStyles.subSectionTitle}>Directions</Text>
-            <InspectionTable rows={[
-                { label: "Is there any directions to be mentioned?", value: hasDirections || "-" },
-            ]} />
-            {hasDirections === "Yes" && directions.length > 0 && (
-                <View style={{ marginBottom: 10 }}>
                     {directions.map((dir: string, idx: number) => (
                         <Text key={idx} style={previewStyles.bulletItem}>• {dir}</Text>
                     ))}
-                </View>
                 </View>
             )}
 
