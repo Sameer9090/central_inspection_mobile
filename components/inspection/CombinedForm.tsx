@@ -4,6 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import PrivateFileImage from "../PrivateFileImage";
 
 type Props = {
   inspectionCombined?: Record<string, any>;
@@ -37,32 +39,32 @@ const CHECKLIST = [
       ["accident_register_maintained", "Accident and dangerous occurrence register maintained"],
       ["medical_records_maintained", "Medical examination records maintained"],
       ["contractor_records_maintained", "Records of contractors and contract workers maintained"],
-      ["fines_deductions_register_maintained", "Register of fines and deductions for damage and loss maintained"],
+      ["fines_deductions_register_maintained", "Register of fines, deductions for damage and loss maintained"],
     ],
   },
   {
     title: "B. Safety and Health",
     items: [
       ["fire_extinguishers_available", "Fire extinguishers available, within validity date and accessible"],
-      ["fire_exits_alarm_working", "Fire exits unobstructed and marked; alarm system working"],
+      ["fire_exits_alarm_working", "Fire exits unobstructed and marked, alarm system working"],
       ["mock_drills_conducted", "Mock drills conducted and recorded"],
-      ["machinery_guards_in_place", "Machinery adequately guarded; safety guards in place"],
+      ["machinery_guards_in_place", "Machinery adequately guarded, safety guards in place"],
       ["lifting_machines_tested", "Lifting machines / pressure vessels tested and certified"],
-      ["electrical_installations_safe", "Electrical installations safe; earthing and cabling in order"],
+      ["electrical_installations_safe", "Electrical installations safe, earthing and cabling in order"],
       ["ventilation_lighting_adequate", "Adequate ventilation, lighting and temperature control"],
       ["hazardous_process_controls", "Hazardous process controls in place; safety data available"],
       ["ppe_provided_and_used", "PPE provided, in good condition and used"],
       ["safety_committee_constituted", "Safety committee constituted (if required)"],
       ["safety_officer_appointed", "Safety officer appointed (if required)"],
       ["emergency_plan_displayed", "Emergency plan displayed and workers aware"],
-      ["first_aid_facility_available", "First-aid box stocked; trained first-aider available"],
+      ["first_aid_facility_available", "First-aid box stocked, trained first-aider available"],
     ],
   },
   {
     title: "C. Welfare Facilities",
     items: [
       ["safe_drinking_water_available", "Safe drinking water facilities available"],
-      ["toilet_facilities_available", "Sufficient, clean toilets available, with separate facilities for women"],
+      ["toilet_facilities_available", "Sufficient toilets, separate for women, clean"],
       ["washing_bathing_facilities", "Washing and bathing facilities available"],
       ["canteen_available", "Canteen available (if applicable)"],
       ["creche_available", "Creche available (if applicable)"],
@@ -109,10 +111,15 @@ export default function CombinedForm({
       : [""]
   );
 
+  const initialDirectionsChoice =
+    inspectionCombined.has_combined_directions ??
+    inspectionCombined.combined_has_directions ??
+    "";
+
   const [hasDirections, setHasDirections] = useState<string>(
-    inspectionCombined.combined_has_directions === "Yes" ||
-      inspectionCombined.combined_has_directions === "No"
-      ? inspectionCombined.combined_has_directions
+    initialDirectionsChoice === "Yes" ||
+      initialDirectionsChoice === "No"
+      ? initialDirectionsChoice
       : Array.isArray(inspectionCombined.combined_directions) &&
         inspectionCombined.combined_directions.some((x: any) =>
           (typeof x === "string" ? x : x?.direction || "").trim()
@@ -159,10 +166,24 @@ export default function CombinedForm({
   const updateHasDirections = (value: string) => {
     setHasDirections(value);
 
+    // Match the website: selecting No clears directions and compliance dates.
+    if (value === "No") {
+      setDirections([""]);
+      setForm((prev) => ({
+        ...prev,
+        combined_compliance_deadline: "",
+        combined_followup_date: "",
+      }));
+      setShowDatePicker(null);
+    }
+
     setErrors((prev) => {
       const updated = { ...prev };
-      delete updated.combined_has_directions;
+      delete updated.has_combined_directions;
+      delete updated.combined_has_directions; // clear legacy validation key too
       delete updated.combined_directions;
+      delete updated.combined_compliance_deadline;
+      delete updated.combined_followup_date;
       return updated;
     });
   };
@@ -227,7 +248,10 @@ export default function CombinedForm({
           </>
         ) : (
           <TextInput
-            value={String(form[key] ?? "")}
+            value={String(
+              form[key] ??
+              (key === "nature_of_activity" ? eodbAse?.nature_of_activity ?? "" : "")
+            )}
             onChangeText={(value) => set(key, value)}
             keyboardType={keyboardType}
             multiline={multiline}
@@ -249,7 +273,7 @@ export default function CombinedForm({
   };
 
   // Checklist question with mandatory asterisk and inline error
-  const choice = (label: string, key: string, number: number) => (
+  const choice = (label: string, key: string, number: string) => (
     <View style={s.checkItem} key={key}>
       <View style={s.checkItemHeading}>
         <View style={s.numberBadge}>
@@ -303,12 +327,30 @@ export default function CombinedForm({
   const pickPhoto = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ["image/*"],
+        type: ["image/jpeg", "image/png", "image/jpg", "image/webp"],
         copyToCacheDirectory: true,
       });
 
       if (!result.canceled && result.assets?.[0]) {
-        setPhoto(result.assets[0]);
+        const selectedPhoto = result.assets[0];
+        const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
+        const extension = selectedPhoto.name?.split(".").pop()?.toLowerCase();
+        const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
+        const validType =
+          (selectedPhoto.mimeType && allowedTypes.includes(selectedPhoto.mimeType)) ||
+          (extension && allowedExtensions.includes(extension));
+
+        if (!validType) {
+          Alert.alert("Invalid photo", "Please select a JPG, JPEG, PNG or WEBP image.");
+          return;
+        }
+
+        if (selectedPhoto.size != null && selectedPhoto.size > 5 * 1024 * 1024) {
+          Alert.alert("Photo too large", "The photo must not exceed 5 MB.");
+          return;
+        }
+
+        setPhoto(selectedPhoto);
       }
     } catch (error) {
       console.log("Combined photo picker error", error);
@@ -347,7 +389,12 @@ export default function CombinedForm({
       }
     });
 
-    // 2. Shifts validation
+    // 2. Nature of activity validation (required on website)
+    if (!String(form.nature_of_activity ?? eodbAse?.nature_of_activity ?? "").trim()) {
+      newErrors.nature_of_activity = "Nature of activity is required.";
+    }
+
+    // 3. Shifts validation
     if (!String(form.combined_shifts ?? "").trim()) {
       newErrors.combined_shifts = "Shifts is required.";
     }
@@ -376,7 +423,7 @@ export default function CombinedForm({
 
     // 6. Directions selection
     if (!["Yes", "No"].includes(hasDirections)) {
-      newErrors.combined_has_directions =
+      newErrors.has_combined_directions =
         "Please select Yes or No.";
     }
 
@@ -387,6 +434,16 @@ export default function CombinedForm({
     ) {
       newErrors.combined_directions =
         "Please enter at least one direction.";
+    }
+
+    // The website requires both dates only when directions are Yes.
+    if (hasDirections === "Yes") {
+      if (!String(form.combined_compliance_deadline ?? "").trim()) {
+        newErrors.combined_compliance_deadline = "Compliance deadline is required.";
+      }
+      if (!String(form.combined_followup_date ?? "").trim()) {
+        newErrors.combined_followup_date = "Follow-up inspection date is required.";
+      }
     }
 
     // Display all errors below their respective fields
@@ -403,12 +460,17 @@ export default function CombinedForm({
       registration_number:
         form.registration_number || eodbAse?.registration_number || "",
       nature_of_activity:
-        form.nature_of_activity || eodbAse?.nature_of_business || "",
+        form.nature_of_activity || eodbAse?.nature_of_activity || "",
       inspection_type: "combined",
-      combined_has_directions: hasDirections,
-      combined_directions: directions
-        .map((value) => value.trim())
-        .filter(Boolean),
+      has_combined_directions: hasDirections,
+      combined_directions:
+        hasDirections === "Yes"
+          ? directions.map((value) => value.trim()).filter(Boolean)
+          : [],
+      combined_compliance_deadline:
+        hasDirections === "Yes" ? form.combined_compliance_deadline || "" : "",
+      combined_followup_date:
+        hasDirections === "Yes" ? form.combined_followup_date || "" : "",
       combined_violation_photo:
         photo || form.combined_violation_photo || null,
     });
@@ -495,13 +557,13 @@ export default function CombinedForm({
         }
       />
 
-      <ReadOnly
-        label="Nature of Activity"
-        value={
-          form.nature_of_activity ||
-          eodbAse?.nature_of_business
-        }
-      />
+      {input(
+        "Nature of Activity",
+        "nature_of_activity",
+        "default",
+        false,
+        true
+      )}
 
       {input(
         "Direct Workers",
@@ -537,15 +599,16 @@ export default function CombinedForm({
 
       <Heading title="Inspection Checklist" />
 
-      {CHECKLIST.map((section) => (
+      {CHECKLIST.map((section, sectionIndex) => (
         <View key={section.title} style={s.card}>
           <Text style={s.sectionHeading}>
             {section.title}
           </Text>
 
-          {section.items.map(([key, label], index) =>
-            choice(label, key, index + 1)
-          )}
+          {section.items.map(([key, label], index) => {
+            const sectionLetter = ["A", "B", "C", "D"][sectionIndex];
+            return choice(label, key, `${sectionLetter}${index + 1}`);
+          })}
         </View>
       ))}
 
@@ -570,22 +633,28 @@ export default function CombinedForm({
 
       {/* Violation evidence photo */}
       <View style={s.field}>
-        <Text style={s.label}>
-          Violation Evidence Photo
-        </Text>
+  <Text style={s.label}>Violation Evidence Photo</Text>
 
-        <TouchableOpacity
-          style={s.upload}
-          onPress={pickPhoto}
-        >
-          <Text style={s.uploadText}>
-            {photo?.name ||
-              (form.combined_violation_photo
-                ? "Previously uploaded photo"
-                : "Select Photo")}
-          </Text>
-        </TouchableOpacity>
-      </View>
+  {(photo || form.combined_violation_photo) && (
+    <View style={{ marginTop: 10, marginBottom: 10 }}>
+      {photo?.uri ? (
+        <Image
+          source={{ uri: photo.uri }}
+          style={{ width: 220, height: 160, borderRadius: 8 }}
+          resizeMode="contain"
+        />
+      ) : typeof form.combined_violation_photo === "string" ? (
+        <PrivateFileImage path={form.combined_violation_photo} />
+      ) : null}
+    </View>
+  )}
+
+  <TouchableOpacity style={s.upload} onPress={pickPhoto}>
+    <Text style={s.uploadText}>
+      {photo?.name || "Select Photo"}
+    </Text>
+  </TouchableOpacity>
+</View>
 
       {/* Directions required */}
       <View style={s.field}>
@@ -601,7 +670,7 @@ export default function CombinedForm({
               style={[
                 s.option,
                 hasDirections === value && s.selected,
-                errors.combined_has_directions &&
+                errors.has_combined_directions &&
                 s.optionError,
               ]}
             >
@@ -618,9 +687,9 @@ export default function CombinedForm({
           ))}
         </View>
 
-        {!!errors.combined_has_directions && (
+        {!!errors.has_combined_directions && (
           <Text style={s.errorText}>
-            {errors.combined_has_directions}
+            {errors.has_combined_directions}
           </Text>
         )}
       </View>
@@ -693,16 +762,24 @@ export default function CombinedForm({
         </>
       )}
 
-      {input(
-        "Compliance Deadline",
-        "combined_compliance_deadline",
-        "date"
-      )}
+      {hasDirections === "Yes" && (
+        <>
+          {input(
+            "Compliance Deadline",
+            "combined_compliance_deadline",
+            "date",
+            false,
+            true
+          )}
 
-      {input(
-        "Follow-up Date",
-        "combined_followup_date",
-        "date"
+          {input(
+            "Follow-up Inspection Date",
+            "combined_followup_date",
+            "date",
+            false,
+            true
+          )}
+        </>
       )}
 
       <ReadOnly

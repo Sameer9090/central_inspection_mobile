@@ -446,15 +446,15 @@ export default function ContractLabourForm({
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
-    provisionFields.forEach(({ key }) => {
-      if (!answers[key]) nextErrors[key] = "This field is required";
-    });
+    // provisionFields.forEach(({ key }) => {
+    //   if (!answers[key]) nextErrors[key] = "This field is required";
+    // });
     if (!hasDirections) nextErrors.has_directions_contract = "This field is required";
     if (hasDirections === "Yes" && !directions.some((item) => item.trim())) {
       nextErrors.contract_directions = "Enter at least one direction";
     }
-    if (!additionalRemarks.trim()) nextErrors.additional_remarks2 = "This field is required";
-    setErrors(nextErrors);
+    // if (!additionalRemarks.trim()) nextErrors.additional_remarks2 = "This field is required";
+    // setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
 
@@ -487,7 +487,7 @@ export default function ContractLabourForm({
 
         {provisionFields.slice(0, 33).map((field, index) => (
           <View style={styles.formGroup} key={field.key}>
-            <Label required>{index + 1}. {field.label}</Label>
+            <Label >{index + 1}. {field.label}</Label>
             <SelectDropdown
               value={answers[field.key]}
               onSelect={(value) => updateAnswer(field.key, value)}
@@ -589,7 +589,7 @@ export default function ContractLabourForm({
         <SectionTitle>Inspection Report on the Contract Labour (under Code on Wages, 2019)</SectionTitle>
         {provisionFields.slice(33, 36).map((field, index) => (
           <View style={styles.formGroup} key={field.key}>
-            <Label required>{index + 34}. {field.label}</Label>
+            <Label >{index + 34}. {field.label}</Label>
             <SelectDropdown value={answers[field.key]} onSelect={(v) => updateAnswer(field.key, v)} options={yesNoOptions} />
             {!!errors[field.key] && <ErrorText>{errors[field.key]}</ErrorText>}
           </View>
@@ -598,7 +598,7 @@ export default function ContractLabourForm({
         <SectionTitle>Inspection Report on the Contract Labour (under Code on Social Security, 2020)</SectionTitle>
         {provisionFields.slice(36).map((field, index) => (
           <View style={styles.formGroup} key={field.key}>
-            <Label required>{index + 37}. {field.label}</Label>
+            <Label >{index + 37}. {field.label}</Label>
             <SelectDropdown value={answers[field.key]} onSelect={(v) => updateAnswer(field.key, v)} options={yesNoOptions} />
             {!!errors[field.key] && <ErrorText>{errors[field.key]}</ErrorText>}
           </View>
@@ -641,7 +641,7 @@ export default function ContractLabourForm({
         )}
 
         <View style={styles.formGroup}>
-          <Label required>Additional Remarks</Label>
+          <Label>Additional Remarks</Label>
           <TextInputField value={additionalRemarks} onChangeText={setAdditionalRemarks} placeholder="Enter Remarks" multiline numberOfLines={3} maxLength={255} />
           {!!errors.additional_remarks2 && <ErrorText>{errors.additional_remarks2}</ErrorText>}
         </View>

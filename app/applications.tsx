@@ -52,6 +52,9 @@ export default function ApplicationsScreen() {
   const [locations, setLocations] = useState<string[]>([]);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
 
+  const [activeFilters, setActiveFilters] = useState<
+    ("complaint" | "draft")[]
+  >([]);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
@@ -68,7 +71,12 @@ export default function ApplicationsScreen() {
 
   useEffect(() => {
     filterApplications();
-  }, [debouncedSearch, selectedLocation, allApplications]);
+  }, [
+    debouncedSearch,
+    selectedLocation,
+    allApplications,
+    activeFilters,
+  ]);
 
   useEffect(() => {
     if (!loading) {
@@ -88,6 +96,7 @@ export default function ApplicationsScreen() {
       });
 
       const data = response.data.data || [];
+      console.log("Applications response:", data);
       setAllApplications(data);
 
       const uniqueLocations = [
@@ -109,21 +118,46 @@ export default function ApplicationsScreen() {
 
     if (debouncedSearch) {
       const query = debouncedSearch.toLowerCase();
+
       filtered = filtered.filter(
         (item) =>
           item.appl_ref_no?.toLowerCase().includes(query) ||
-          item.name_of_the_establishment?.toLowerCase().includes(query),
+          item.name_of_the_establishment?.toLowerCase().includes(query)
       );
     }
 
     if (selectedLocation) {
       filtered = filtered.filter(
-        (item) => item.submission_location === selectedLocation,
+        (item) => item.submission_location === selectedLocation
+      );
+    }
+
+    if (activeFilters.includes("complaint")) {
+      filtered = filtered.filter(
+        (item) =>
+          item.is_complaint_based === true ||
+          item.is_complaint_based === 1 ||
+          item.is_complaint_based === "1"
+      );
+    }
+
+    // Draft filter
+    if (activeFilters.includes("draft")) {
+      filtered = filtered.filter(
+        (item) =>
+          item.draft_status?.trim().toUpperCase() === "DRAFT"
       );
     }
 
     setFilteredApplications(filtered);
     setCurrentPage(1);
+  };
+  const toggleFilter = (filter: "complaint" | "draft") => {
+    setActiveFilters((prev) =>
+      prev.includes(filter)
+        ? prev.filter((item) => item !== filter)
+        : [...prev, filter]
+    );
   };
 
   const totalPages = Math.ceil(filteredApplications.length / ITEMS_PER_PAGE);
@@ -174,7 +208,7 @@ export default function ApplicationsScreen() {
     return (
       <SafeAreaView
         style={[styles.container, styles.center]}
-        edges={[ "left", "right"]}
+        edges={["left", "right"]}
       >
 
         <StatusBar barStyle="light-content" backgroundColor="#1a1a4e" />
@@ -185,7 +219,7 @@ export default function ApplicationsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={[ "left", "right","bottom"]}>
+    <SafeAreaView style={styles.container} edges={["left", "right", "bottom"]}>
       <StatusBar barStyle="light-content" backgroundColor="#1a1a4e" />
 
       {/* ✅ FIXED: AppHeader at top */}
@@ -200,10 +234,10 @@ export default function ApplicationsScreen() {
           <Feather name="arrow-left" size={20} color="#1a1a4e" />
         </TouchableOpacity>
         <View style={styles.pageHeaderCenter}>
-          <Text style={styles.pageHeaderTitle}>Applications</Text>
-          <Text style={styles.pageHeaderSubtitle}>
+          <Text style={styles.pageHeaderTitle}>In Queue • {filteredApplications.length}</Text>
+          {/* <Text style={styles.pageHeaderSubtitle}>
             In Queue • {filteredApplications.length}
-          </Text>
+          </Text> */}
         </View>
         <View style={styles.pageHeaderRight} />
       </View>
@@ -259,6 +293,93 @@ export default function ApplicationsScreen() {
               <Icons.X />
             </TouchableOpacity>
           ) : null}
+        </View>
+        <View style={styles.extraFiltersRow}>
+
+          {/* ALL */}
+          <TouchableOpacity
+            style={[
+              styles.allFilter,
+              activeFilters.length === 0 && styles.allFilterActive,
+            ]}
+            onPress={() => setActiveFilters([])}
+          >
+            <Feather
+              name="layers"
+              size={14}
+              color={activeFilters.length === 0 ? "#fff" : "#1a1a4e"}
+            />
+
+            <Text
+              style={[
+                styles.allFilterText,
+                activeFilters.length === 0 && styles.filterActiveText,
+              ]}
+            >
+              All
+            </Text>
+          </TouchableOpacity>
+
+          {/* COMPLAINT */}
+          <TouchableOpacity
+            style={[
+              styles.complaintFilter,
+              activeFilters.includes("complaint") &&
+              styles.complaintFilterActive,
+            ]}
+            onPress={() => toggleFilter("complaint")}
+          >
+            <Feather
+              name="alert-circle"
+              size={14}
+              color={
+                activeFilters.includes("complaint")
+                  ? "#fff"
+                  : "#5B4BC4"
+              }
+            />
+
+            <Text
+              style={[
+                styles.complaintFilterText,
+                activeFilters.includes("complaint") &&
+                styles.filterActiveText,
+              ]}
+            >
+              Complaint
+            </Text>
+          </TouchableOpacity>
+
+          {/* DRAFT */}
+          <TouchableOpacity
+            style={[
+              styles.draftFilter,
+              activeFilters.includes("draft") &&
+              styles.draftFilterActive,
+            ]}
+            onPress={() => toggleFilter("draft")}
+          >
+            <Feather
+              name="file-text"
+              size={14}
+              color={
+                activeFilters.includes("draft")
+                  ? "#fff"
+                  : "#D97706"
+              }
+            />
+
+            <Text
+              style={[
+                styles.draftFilterText,
+                activeFilters.includes("draft") &&
+                styles.filterActiveText,
+              ]}
+            >
+              Draft
+            </Text>
+          </TouchableOpacity>
+
         </View>
       </View>
 
@@ -317,7 +438,9 @@ export default function ApplicationsScreen() {
               <Icons.Inbox />
               <Text style={styles.emptyTitle}>No Applications Found</Text>
               <Text style={styles.emptySubtitle}>
-                {searchQuery || selectedLocation
+                {searchQuery ||
+                  selectedLocation ||
+                  activeFilters.length > 0
                   ? "Try adjusting your search or filters"
                   : "Check back later for new items"}
               </Text>
@@ -441,6 +564,13 @@ function ApplicationCard({
       setInspectionDate(selectedDate.toISOString().split("T")[0]);
     }
   };
+  const isDraft =
+    item.draft_status?.trim().toUpperCase() === "DRAFT";
+
+  const isComplaint =
+    item.is_complaint_based === true ||
+    item.is_complaint_based === 1 ||
+    item.is_complaint_based === "1";
 
   return (
     <Animated.View
@@ -486,24 +616,88 @@ function ApplicationCard({
 
         {/* Card Body */}
         <View style={styles.cardBody}>
+
+          {/* Establishment Name */}
           <Text style={styles.establishment} numberOfLines={2}>
             {item.name_of_the_establishment}
           </Text>
+          {(isDraft || isComplaint) && (
+            <View style={styles.applicationTypeRow}>
+              {isDraft && (
+                <View style={styles.draftBadge}>
+                  <Feather name="file-text" size={12} color="#B45309" />
+                  <Text style={styles.draftBadgeText}>Draft</Text>
+                </View>
+              )}
 
-          <View style={styles.infoRow}>
-            <Icons.MapPin />
-            <Text style={styles.infoText} numberOfLines={1}>
-              {item.submission_location}
-            </Text>
+              {isComplaint && (
+                <View style={styles.complaintBadge}>
+                  <Feather name="alert-circle" size={12} color="#B91C1C" />
+                  <Text style={styles.complaintBadgeText}>Complaint</Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Service Name */}
+          <View style={styles.detailRow}>
+            <View style={styles.detailIcon}>
+              <Feather name="briefcase" size={15} color="#555b85" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Service Name</Text>
+              <Text style={styles.detailValue}>
+                {item.service_name || "N/A"}
+              </Text>
+            </View>
           </View>
 
-          <View style={styles.infoRow}>
-            <Icons.Clock />
-            <Text style={styles.infoText}>
-              Submitted: {item.submission_date}
-            </Text>
+          {/* Location */}
+          <View style={styles.detailRow}>
+            <View style={styles.detailIcon}>
+              <Feather name="map-pin" size={15} color="#555b85" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Submission Location</Text>
+              <Text style={styles.detailValue}>
+                {item.submission_location || "N/A"}
+              </Text>
+            </View>
           </View>
+
+          {/* Submission Date */}
+          <View style={styles.detailRow}>
+            <View style={styles.detailIcon}>
+              <Feather name="calendar" size={15} color="#555b85" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Submission Date</Text>
+              <Text style={styles.detailValue}>
+                {item.submission_date || "N/A"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Workers Highlight */}
+          <View style={styles.workerHighlight}>
+            <View style={styles.workerIcon}>
+              <Feather name="users" size={21} color="#fff" />
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <Text style={styles.workerLabel}>
+                TOTAL NUMBER OF WORKERS
+              </Text>
+              <Text style={styles.workerCount}>
+                {item.no_of_workers ?? "N/A"}
+              </Text>
+            </View>
+
+            <Text style={styles.workerUnit}>Workers</Text>
+          </View>
+
         </View>
+
 
         {/* Divider */}
         <View style={styles.divider} />
@@ -532,10 +726,10 @@ function ApplicationCard({
               >
                 {inspectionDate
                   ? new Date(inspectionDate).toLocaleDateString("en-GB", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })
                   : "Select Date"}
               </Text>
             </View>
@@ -642,20 +836,30 @@ const styles = StyleSheet.create({
   // Filter Section
   filterContainer: {
     backgroundColor: "#fff",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: "#e8eaf6",
-    gap: 10,
+    gap: 7,
   },
   searchWrapper: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#f5f6f8",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     gap: 8,
+  },
+  locationDropdown: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#f5f6f8",
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
   },
   searchInput: {
     flex: 1,
@@ -669,16 +873,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  locationDropdown: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#f5f6f8",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
+
   locationDropdownLeft: {
     flexDirection: "row",
     alignItems: "center",
@@ -755,20 +950,84 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: "#fff",
-    borderRadius: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
+    borderRadius: 16,
+    shadowColor: "#1a1a4e",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
     overflow: "hidden",
   },
+
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 14,
-    paddingBottom: 8,
+    padding: 16,
+    paddingBottom: 12,
+  },
+
+  cardBody: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+
+  establishment: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#1a1a4e",
+    lineHeight: 23,
+    marginBottom: 5,
+  },
+
+  dateSection: {
+    padding: 16,
+    backgroundColor: "#f8f9fc",
+    borderTopWidth: 1,
+    borderTopColor: "#edf0f5",
+  },
+
+  dateLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#1a1a4e",
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
+    marginBottom: 10,
+  },
+
+  dateInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#dfe3ed",
+    borderRadius: 11,
+    padding: 13,
+    marginBottom: 10,
+  },
+
+  saveButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#1a1a4e",
+    padding: 13,
+    borderRadius: 11,
+    elevation: 2,
+  },
+
+  formButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#208b59",
+    padding: 13,
+    borderRadius: 11,
+    elevation: 2,
   },
   refBadge: {
     backgroundColor: "#f0f2f5",
@@ -806,17 +1065,8 @@ const styles = StyleSheet.create({
   statusSavedText: {
     color: "#2e7d32",
   },
-  cardBody: {
-    paddingHorizontal: 14,
-    paddingBottom: 8,
-  },
-  establishment: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#1a1a4e",
-    marginBottom: 6,
-    lineHeight: 20,
-  },
+
+
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -835,29 +1085,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 14,
   },
   // Date Section
-  dateSection: {
-    padding: 14,
-    backgroundColor: "#fafbfc",
-  },
-  dateLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#1a1a4e",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-    marginBottom: 8,
-  },
-  dateInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e1e4e8",
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 8,
-  },
+
   dateInputSaved: {
     borderColor: "#2ECC71",
     backgroundColor: "#f1f8e9",
@@ -884,39 +1112,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   // Buttons
-  saveButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#0066cc",
-    padding: 10,
-    borderRadius: 10,
-    shadowColor: "#0066cc",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
-  },
+
   saveButtonText: {
     color: "#fff",
     fontSize: 13,
     fontWeight: "700",
   },
-  formButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#2ECC71",
-    padding: 10,
-    borderRadius: 10,
-    shadowColor: "#2ECC71",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
-  },
+
   formButtonText: {
     color: "#fff",
     fontSize: 13,
@@ -1001,4 +1203,212 @@ const styles = StyleSheet.create({
     height: BOTTOM_NAV_HEIGHT,
     backgroundColor: "#f0f2f5",
   },
+
+
+
+
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 13,
+    gap: 10,
+  },
+
+  detailIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: "#f0f1f8",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  detailContent: {
+    flex: 1,
+  },
+
+  detailLabel: {
+    fontSize: 10,
+    color: "#9294a5",
+    fontWeight: "600",
+    marginBottom: 3,
+  },
+
+  detailValue: {
+    fontSize: 13,
+    color: "#25264f",
+    fontWeight: "600",
+    lineHeight: 19,
+  },
+
+  workerHighlight: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#edf4ff",
+    borderWidth: 1,
+    borderColor: "#d7e6ff",
+    borderRadius: 12,
+    padding: 13,
+    marginTop: 16,
+  },
+
+  workerIcon: {
+    width: 43,
+    height: 43,
+    borderRadius: 12,
+    backgroundColor: "#1a1a4e",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+
+  workerLabel: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#596b91",
+    letterSpacing: 0.7,
+  },
+
+  workerCount: {
+    fontSize: 25,
+    fontWeight: "800",
+    color: "#1a1a4e",
+    marginTop: 2,
+  },
+
+  workerUnit: {
+    fontSize: 12,
+    color: "#1a1a4e",
+    fontWeight: "700",
+  },
+
+  allFilter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#EEF0F7",
+    borderWidth: 1,
+    borderColor: "#D5D9E8",
+  },
+
+  allFilterActive: {
+    backgroundColor: "#1a1a4e",
+    borderColor: "#1a1a4e",
+  },
+
+  allFilterText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#1a1a4e",
+  },
+
+
+
+  extraFiltersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "nowrap",
+    gap: 7,
+    marginTop: 0,
+  },
+
+
+  complaintFilter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#F0EDFF",
+    borderWidth: 1,
+    borderColor: "#D8D0FF",
+  },
+
+
+  complaintFilterActive: {
+    backgroundColor: "#5B4BC4",
+    borderColor: "#5B4BC4",
+  },
+
+  complaintFilterText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#5B4BC4",
+  },
+
+
+  draftFilter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: "#FFF4E5",
+    borderWidth: 1,
+    borderColor: "#FFD8A8",
+  },
+
+  draftFilterActive: {
+    backgroundColor: "#D97706",
+    borderColor: "#D97706",
+  },
+
+  draftFilterText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#D97706",
+  },
+
+  filterActiveText: {
+    color: "#FFFFFF",
+  },
+  applicationTypeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  draftBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#FEF3C7",
+    borderColor: "#FCD34D",
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+
+  draftBadgeText: {
+    color: "#B45309",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
+  complaintBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#FEE2E2",
+    borderColor: "#FCA5A5",
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+
+  complaintBadgeText: {
+    color: "#B91C1C",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
 });

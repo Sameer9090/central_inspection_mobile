@@ -712,9 +712,9 @@ export default function MWForm({
       }
     }
 
-    if (!additionalRemarks.trim()) {
-      newErrors.additional_remarks3 = "Required";
-    }
+    // if (!additionalRemarks.trim()) {
+    //   newErrors.additional_remarks3 = "Required";
+    // }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -1425,7 +1425,7 @@ export default function MWForm({
 
         {/* ===== SECTION 9: Additional Remarks ===== */}
         <View style={styles.formGroup}>
-          <Label required>Additional Remarks</Label>
+          <Label >Additional Remarks</Label>
           <TextInputField
             value={additionalRemarks}
             onChangeText={setAdditionalRemarks}

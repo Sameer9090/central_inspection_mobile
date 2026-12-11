@@ -260,11 +260,29 @@ const WorkerTable = ({
     <SubSectionTitle>{title}</SubSectionTitle>
     <View style={styles.table}>
       <View style={styles.tableHeader}>
-        <Text style={[styles.tableCell, styles.tableHeaderCell, { flex: 2 }]}>
+        <Text style={[
+          styles.tableCell,
+          styles.tableHeaderCell,
+          { flex: 2, textAlign: "center" }
+        ]}>
           Category
         </Text>
-        <Text style={[styles.tableCell, styles.tableHeaderCell]}>Male</Text>
-        <Text style={[styles.tableCell, styles.tableHeaderCell]}>Female</Text>
+
+        <Text style={[
+          styles.tableCell,
+          styles.tableHeaderCell,
+          { textAlign: "center" }
+        ]}>
+          Male
+        </Text>
+
+        <Text style={[
+          styles.tableCell,
+          styles.tableHeaderCell,
+          { textAlign: "center" }
+        ]}>
+          Female
+        </Text>
       </View>
       {categories.map((cat) => (
         <View key={cat} style={styles.tableRow}>
@@ -358,10 +376,7 @@ export default function ASEForm({
   const [firstAid, setFirstAid] = useState(
     inspectionASE?.first_aid_ase === "Yes",
   );
-  const [crecheFacility, setCrecheFacility] = useState(
-    inspectionASE?.creche_facility_ase === "Yes",
-  );
-  const [canteen, setCanteen] = useState(inspectionASE?.canteen_ase === "Yes");
+
 
   // ===== SECTION 2: Inspection Table =====
   const [issueOfAppointmentLetters, setIssueOfAppointmentLetters] = useState(
@@ -370,9 +385,7 @@ export default function ASEForm({
   const [issueOfIdentityCard, setIssueOfIdentityCard] = useState(
     inspectionASE?.issue_of_identity_card_ase || "",
   );
-  const [issueOfPayslip, setIssueOfPayslip] = useState(
-    inspectionASE?.issue_of_payslip_ase || "",
-  );
+ 
   const [applicableOfESIC, setApplicableOfESIC] = useState(
     inspectionASE?.applicable_of_ESIC_ase || "",
   );
@@ -507,27 +520,32 @@ export default function ASEForm({
       eodbAse?.previous_license_worker_count ||
       ""
     );
-  const [contactNumberEmail, setContactNumberEmail] = useState(
-    inspectionASE?.contact_number_email || "",
+  const [contactNumer, setContactNumer] = useState(
+    inspectionASE?.contact_number || ""
+  );
+
+  const [email, setEmail] = useState(
+    inspectionASE?.email || ""
   );
   const [dateOfCommencement, setDateOfCommencement] = useState(
     inspectionASE?.date_of_commencement || eodbCommon?.date_of_commencement || "",
   );
   console.log(dateOfCommencement);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [openingClosingHours, setOpeningClosingHours] = useState(
-    inspectionASE?.opening_and_closing_hours || "",
+  const [openingHoursAm, setOpeningHoursAm] = useState(
+    inspectionASE?.opening_hours_am || ""
+  );
+
+  const [closingHourPm, setClosingHourPm] = useState(
+    inspectionASE?.closing_hour_pm || ""
   );
   const [certificateRegistrationDate, setCertificateRegistrationDate] =
     useState(inspectionASE?.certificate_registration_date || "");
   const [registrationNumber, setRegistrationNumber] = useState(
     inspectionASE?.registration_number || eodbAse?.registration_number || "",
   );
-  const [certificateRenewalObtained, setCertificateRenewalObtained] = useState(
-    inspectionASE?.certificate_renewal_obtained || "",
-  );
-  const [whetherCertificateDisplayed, setWhetherCertificateDisplayed] =
-    useState(inspectionASE?.whether_certificate_displayed || "");
+
+
 
   const onDateChange = (event: any, selectedDate?: Date) => {
     setShowDatePicker(Platform.OS === "ios");
@@ -654,33 +672,33 @@ export default function ASEForm({
       newErrors.name_address_of_employer = "This field is required";
     if (!establishmentName.trim())
       newErrors.establishment_name = "This field is required";
-    if (!contactNumberEmail.trim())
-      newErrors.contact_number_email = "This field is required";
-    else {
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      const mobilePattern = /^\d{10}$/;
-      const hasEmail = emailPattern.test(contactNumberEmail);
-      const hasMobile = mobilePattern.test(contactNumberEmail.replace(/\D/g, ""));
-      if (!hasEmail && !hasMobile) {
-        newErrors.contact_number_email = "Please enter a valid email or 10-digit mobile number";
-      }
+    if (!contactNumer.trim()) {
+      newErrors.contact_number = "Contact number is required";
+    } else if (!/^\d{10}$/.test(contactNumer.replace(/\D/g, ""))) {
+      newErrors.contact_number = "Please enter a valid 10-digit mobile number";
     }
-    if (!openingClosingHours.trim())
-      newErrors.opening_and_closing_hours = "This field is required";
+
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+    if (!openingHoursAm.trim())
+      newErrors.opening_hours_am = "Opening hours are required";
+
+    if (!closingHourPm.trim())
+      newErrors.closing_hour_pm = "Closing hours are required";
     if (!certificateRegistrationDate)
       newErrors.certificate_registration_date = "This field is required";
     if (!registrationNumber.trim())
       newErrors.registration_number = "This field is required";
-    if (!certificateRenewalObtained)
-      newErrors.certificate_renewal_obtained = "This field is required";
-    if (!whetherCertificateDisplayed.trim())
-      newErrors.whether_certificate_displayed = "This field is required";
+
     if (!whetherNotifiedWagesPaid)
       newErrors.whether_notified_wages_paid = "This field is required";
     if (!hoursOfWorkADay)
       newErrors.hours_of_work_a_day = "This field is required";
-    if (!workingHoursOfFemale)
-      newErrors.working_hours_of_female = "This field is required";
+    // if (!workingHoursOfFemale)
+    //   newErrors.working_hours_of_female = "This field is required";
     if (!whetherWeeklyHolidaysProvided.trim())
       newErrors.whether_weekly_holidays_provided = "This field is required";
     if (!whetherPrescribedRegMaintained)
@@ -695,18 +713,18 @@ export default function ASEForm({
       newErrors.register_of_leave = "This field is required";
     if (!violationOfProvisions)
       newErrors.violation_of_provisions = "This field is required";
-    if (!intimationObtained) newErrors.intimation_obtained_ase = "This field is required";
-    if (!womenWrittenConsent) newErrors.women_written_consent_ase = "This field is required";
-    if (!womenSecurityGuards) newErrors.women_security_guards_ase = "This field is required";
-    if (!cctvAvailable) newErrors.cctv_available_ase = "This field is required";
-    if (!transportationProvided) newErrors.transportation_provided_ase = "This field is required";
-    if (!separateRestrooms) newErrors.separate_restrooms_ase = "This field is required";
-    if (!overtimeWagesPaid) newErrors.overtime_wages_paid_ase = "This field is required";
-    if (!leavesAndHolidaysProvided) newErrors.leaves_and_holidays_provided_ase = "This field is required";
+    // if (!intimationObtained) newErrors.intimation_obtained_ase = "This field is required";
+    // if (!womenWrittenConsent) newErrors.women_written_consent_ase = "This field is required";
+    // if (!womenSecurityGuards) newErrors.women_security_guards_ase = "This field is required";
+    // if (!cctvAvailable) newErrors.cctv_available_ase = "This field is required";
+    // if (!transportationProvided) newErrors.transportation_provided_ase = "This field is required";
+    // if (!separateRestrooms) newErrors.separate_restrooms_ase = "This field is required";
+    // if (!overtimeWagesPaid) newErrors.overtime_wages_paid_ase = "This field is required";
+    // if (!leavesAndHolidaysProvided) newErrors.leaves_and_holidays_provided_ase = "This field is required";
     if (!hasDirections) newErrors.has_directions_ase = "This field is required";
     if (hasDirections === "Yes" && !directions.some((item) => item.trim())) newErrors.ase_directions = "Please enter at least one direction";
-    if (!additionalRemarks.trim())
-      newErrors.additional_remarks = "This field is required";
+    // if (!additionalRemarks.trim())
+    //   newErrors.additional_remarks = "This field is required";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -732,13 +750,12 @@ export default function ASEForm({
       drinking_water_ase: drinkingWater ? "Yes" : "No",
       latrine_urinal_ase: latrineUrinal ? "Yes" : "No",
       first_aid_ase: firstAid ? "Yes" : "No",
-      creche_facility_ase: crecheFacility ? "Yes" : "No",
-      canteen_ase: canteen ? "Yes" : "No",
+ 
 
       // Inspection table
       issue_of_appointment_letters_ase: issueOfAppointmentLetters,
       issue_of_identity_card_ase: issueOfIdentityCard,
-      issue_of_payslip_ase: issueOfPayslip,
+
       applicable_of_ESIC_ase: applicableOfESIC,
       ESIC_ase_no_of_empl: esicNoOfEmpl,
       maintenance_of_registers_ase: maintenanceOfRegisters,
@@ -766,13 +783,14 @@ export default function ASEForm({
       category_of_business: categoryOfBusiness,
       date_of_expiry_previous_license: dateOfExpiryPreviousLicense,
       previous_license_worker_count: previousLicenseWorkerCount,
-      contact_number_email: contactNumberEmail,
+      contact_number: contactNumer,
+      email: email,
       date_of_commencement: dateOfCommencement,
-      opening_and_closing_hours: openingClosingHours,
+      opening_hours_am: openingHoursAm,
+      closing_hour_pm: closingHourPm,
       certificate_registration_date: certificateRegistrationDate,
       registration_number: registrationNumber,
-      certificate_renewal_obtained: certificateRenewalObtained,
-      whether_certificate_displayed: whetherCertificateDisplayed,
+
 
       // Workers
       permanent_unskilled_male: permanentWorkers.unskilled_male,
@@ -963,15 +981,32 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>Contact Number and e-mail</Label>
+          <Label required>Contact Number</Label>
           <TextInputField
-            value={contactNumberEmail}
-            onChangeText={setContactNumberEmail}
-            placeholder="Enter Details"
+            value={contactNumer}
+            onChangeText={(text) =>
+              setContactNumer(text.replace(/\D/g, "").slice(0, 10))
+            }
+            placeholder="Enter 10-digit contact number"
+            keyboardType="phone-pad"
+            maxLength={10}
+          />
+          {errors.contact_number && (
+            <ErrorText>{errors.contact_number}</ErrorText>
+          )}
+        </View>
+
+        <View style={styles.formGroup}>
+          <Label required>Email</Label>
+          <TextInputField
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Enter email address"
+            keyboardType="email-address"
             maxLength={255}
           />
-          {errors.contact_number_email && (
-            <ErrorText>{errors.contact_number_email}</ErrorText>
+          {errors.email && (
+            <ErrorText>{errors.email}</ErrorText>
           )}
         </View>
 
@@ -996,17 +1031,30 @@ export default function ASEForm({
             />
           )}
         </View>
+        <Label>Opening and closing hours (under Sec-34)</Label>
+        <View style={styles.formGroup}>
+          <Label required>Opening Hours (AM)</Label>
+          <TextInputField
+            value={openingHoursAm}
+            onChangeText={setOpeningHoursAm}
+            placeholder="Enter opening time (e.g. 09:00 AM)"
+            maxLength={50}
+          />
+          {errors.opening_hours_am && (
+            <ErrorText>{errors.opening_hours_am}</ErrorText>
+          )}
+        </View>
 
         <View style={styles.formGroup}>
-          <Label required>Opening and closing hours (under Sec-34)</Label>
+          <Label required>Closing Hours (PM)</Label>
           <TextInputField
-            value={openingClosingHours}
-            onChangeText={setOpeningClosingHours}
-            placeholder="Enter Details"
-            maxLength={255}
+            value={closingHourPm}
+            onChangeText={setClosingHourPm}
+            placeholder="Enter closing time (e.g. 06:00 PM)"
+            maxLength={50}
           />
-          {errors.opening_and_closing_hours && (
-            <ErrorText>{errors.opening_and_closing_hours}</ErrorText>
+          {errors.closing_hour_pm && (
+            <ErrorText>{errors.closing_hour_pm}</ErrorText>
           )}
         </View>
 
@@ -1026,7 +1074,7 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>Registration Number</Label>
+          <Label required>Intimation/Registration Number</Label>
           <TextInputField
             value={registrationNumber}
             onChangeText={setRegistrationNumber}
@@ -1038,41 +1086,55 @@ export default function ASEForm({
           )}
         </View>
 
-        <View style={styles.formGroup}>
-          <Label required>
-            Certificate of Renewal of Registration under Sec-7 (Obtained / Not obtained)
-          </Label>
-          <RadioGroup
-            options={yesNoOptions}
-            selected={certificateRenewalObtained}
-            onSelect={setCertificateRenewalObtained}
-            required
-          />
-          {errors.certificate_renewal_obtained && (
-            <ErrorText>{errors.certificate_renewal_obtained}</ErrorText>
-          )}
-        </View>
+        {/* ===== SECTION 2: Permanent Workers ===== */}
+        <WorkerTable
+          title="Number of workers employed (Permanent / Regular Workers)"
+          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
+          data={permanentWorkers}
+          onChange={(field, value) =>
+            setPermanentWorkers({ ...permanentWorkers, [field]: value })
+          }
+        />
 
-        <View style={styles.formGroup}>
-          <Label required>
-            Whether Registration / Renewal Certificate displayed or not (under
-            Sec-6)
-          </Label>
-          <TextInputField
-            value={whetherCertificateDisplayed}
-            onChangeText={setWhetherCertificateDisplayed}
-            placeholder="Enter Details"
-            maxLength={255}
-          />
-          {errors.whether_certificate_displayed && (
-            <ErrorText>{errors.whether_certificate_displayed}</ErrorText>
-          )}
-        </View>
+        {/* ===== SECTION 3: Temporary/Casual Workers ===== */}
+        <WorkerTable
+          title="Number of workers employed (Temporary/Casual worker)"
+          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
+          data={temporaryWorkers}
+          onChange={(field, value) =>
+            setTemporaryWorkers({ ...temporaryWorkers, [field]: value })
+          }
+          showApprentice
+        />
+
+        {/* ===== SECTION 4: Contract Labour ===== */}
+        <WorkerTable
+          title="Number of workers employed (Contract labour)"
+          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
+          data={contractLabour}
+          onChange={(field, value) =>
+            setContractLabour({ ...contractLabour, [field]: value })
+          }
+        />
+
+        {/* ===== SECTION 5: Rate of Wages Paid ===== */}
+        <WorkerTable
+          title="Rate of wages paid"
+          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
+          data={wagesPaid}
+          onChange={(field, value) =>
+            setWagesPaid({ ...wagesPaid, [field]: value })
+          }
+        />
+
+
+
+
 
         {/* ===== SECTION 2: Inspection Table - Intimation, Women Employees, Overtime and Leave ===== */}
-        <SectionTitle>Inspection Criteria</SectionTitle>
+        <SectionTitle>Statutory Compliance Requirements</SectionTitle>
         <View style={styles.formGroup}>
-          <Label required>1. Intimation Obtained (Section 7)</Label>
+          <Label >1. Intimation Obtained (Section 7)</Label>
           <SelectDropdown value={intimationObtained} onSelect={setIntimationObtained} options={yesNoOptions} />
         </View>
 
@@ -1085,26 +1147,26 @@ export default function ASEForm({
           ["Separate Restrooms Provided", separateRestrooms, setSeparateRestrooms, "separate_restrooms_ase"],
         ].map(([label, value, setter, key]: any) => (
           <View style={styles.formGroup} key={key}>
-            <Label required>{label}</Label>
+            <Label >{label}</Label>
             <SelectDropdown value={value} onSelect={setter} options={yesNoOptions} />
           </View>
         ))}
 
         <View style={styles.formGroup}>
-          <Label required>Overtime Wages Paid for Extra Working Hours (Section 14)</Label>
+          <Label >Overtime Wages Paid for Extra Working Hours (Section 14)</Label>
           <SelectDropdown value={overtimeWagesPaid} onSelect={setOvertimeWagesPaid} options={yesNoOptions} />
         </View>
         <View style={styles.formGroup}>
-          <Label required>Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)</Label>
+          <Label >Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)</Label>
           <SelectDropdown value={leavesAndHolidaysProvided} onSelect={setLeavesAndHolidaysProvided} options={yesNoOptions} />
         </View>
 
 
         {/* ===== Additional Inspection Criteria ===== */}
-        <SectionTitle>Other Inspection Criteria</SectionTitle>
+        <SectionTitle>Criteria</SectionTitle>
 
         <View style={styles.formGroup}>
-          <Label required>1. Issue of appointment letters (Section 16)</Label>
+          <Label >1. Issue of appointment letters (Section 16)</Label>
           <SelectDropdown
             value={issueOfAppointmentLetters}
             onSelect={setIssueOfAppointmentLetters}
@@ -1113,7 +1175,7 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>2. Issue of identity cards (Section 16)</Label>
+          <Label >2. Issue of identity cards (Section 16)</Label>
           <SelectDropdown
             value={issueOfIdentityCard}
             onSelect={setIssueOfIdentityCard}
@@ -1121,18 +1183,10 @@ export default function ASEForm({
           />
         </View>
 
-        <View style={styles.formGroup}>
-          <Label required>3. Issue of payslips</Label>
-          <SelectDropdown
-            value={issueOfPayslip}
-            onSelect={setIssueOfPayslip}
-            options={yesNoOptions}
-          />
-        </View>
 
         <View style={styles.formGroup}>
-          <Label required>
-            4. Applicability of ESIC to the establishment as per the Employees'
+          <Label >
+            3. Applicability of ESIC to the establishment as per the Employees'
             State Insurance Act, 1948
           </Label>
           <SelectDropdown
@@ -1154,8 +1208,8 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>
-            5. Maintenance of registers against each employee (Section 25)
+          <Label >
+            4. Maintenance of registers against each employee (Section 25)
           </Label>
           <SelectDropdown
             value={maintenanceOfRegisters}
@@ -1165,8 +1219,8 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>
-            6. Whether annual return is submitted or not? (Section 26)
+          <Label >
+            5. Whether annual return is submitted or not? (Section 26)
           </Label>
           <SelectDropdown
             value={annualRepSubmitted}
@@ -1176,7 +1230,7 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>7. Has any adolescent been employed?</Label>
+          <Label >6. Has any adolescent been employed?</Label>
           <SelectDropdown
             value={isAdolescentEmployed}
             onSelect={setIsAdolescentEmployed}
@@ -1395,7 +1449,7 @@ export default function ASEForm({
           <Switch value={firstAid} onValueChange={setFirstAid} />
         </Row>
 
-        <Row>
+        {/* <Row>
           <Label>Creche Facility (Section 20)</Label>
           <Switch value={crecheFacility} onValueChange={setCrecheFacility} />
         </Row>
@@ -1403,51 +1457,12 @@ export default function ASEForm({
         <Row>
           <Label>Canteen (Section 22)</Label>
           <Switch value={canteen} onValueChange={setCanteen} />
-        </Row>
+        </Row> */}
 
-        {/* ===== SECTION 5: Permanent Workers ===== */}
-        <WorkerTable
-          title="Number of workers employed (Permanent / Regular Workers)"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          data={permanentWorkers}
-          onChange={(field, value) =>
-            setPermanentWorkers({ ...permanentWorkers, [field]: value })
-          }
-        />
 
-        {/* ===== SECTION 6: Temporary/Casual Workers ===== */}
-        <WorkerTable
-          title="Number of workers employed (Temporary/Casual worker)"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          data={temporaryWorkers}
-          onChange={(field, value) =>
-            setTemporaryWorkers({ ...temporaryWorkers, [field]: value })
-          }
-          showApprentice
-        />
-
-        {/* ===== SECTION 7: Contract Labour ===== */}
-        <WorkerTable
-          title="Number of workers employed (Contract labour)"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          data={contractLabour}
-          onChange={(field, value) =>
-            setContractLabour({ ...contractLabour, [field]: value })
-          }
-        />
-
-        {/* ===== SECTION 8: Rate of Wages Paid ===== */}
-        <WorkerTable
-          title="Rate of wages paid"
-          categories={["Unskilled", "Semi-Skilled", "Skilled", "Highly Skilled"]}
-          data={wagesPaid}
-          onChange={(field, value) =>
-            setWagesPaid({ ...wagesPaid, [field]: value })
-          }
-        />
 
         {/* ===== SECTION 9: Additional Compliance ===== */}
-        <SectionTitle>Additional Compliance Details</SectionTitle>
+        {/* <SectionTitle>Additional Compliance Details</SectionTitle> */}
 
         <View style={styles.formGroup}>
           <Label required>
@@ -1479,7 +1494,7 @@ export default function ASEForm({
         </View>
 
         <View style={styles.formGroup}>
-          <Label required>
+          <Label>
             Working hours of female employees under Sec 11(2)
           </Label>
           <SelectDropdown
@@ -1612,7 +1627,7 @@ export default function ASEForm({
 
         {/* Remarks */}
         <View style={styles.formGroup}>
-          <Label required>Additional Remarks</Label>
+          <Label >Additional Remarks</Label>
           <TextInputField
             value={additionalRemarks}
             onChangeText={setAdditionalRemarks}
@@ -1878,8 +1893,9 @@ const styles = StyleSheet.create({
     borderBottomColor: "#ddd",
   },
   tableHeaderCell: {
-    fontWeight: "bold",
-    color: "#555",
+    textAlign: "center",
+    textAlignVertical: "center",
+    fontWeight: "700",
   },
   tableRow: {
     flexDirection: "row",

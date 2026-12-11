@@ -440,6 +440,13 @@ export default function InspectionFormScreen() {
         );
         return;
       }
+      if (action === "inspection_close" && hasInspectionDirections()) {
+        Alert.alert(
+          "Cannot Close Inspection",
+          "Inspection directions have been entered. Please use Send For Compliance with Direction."
+        );
+        return;
+      }
 
       setSubmissionAction(action);
       setSendingOtp(true);
@@ -473,8 +480,11 @@ export default function InspectionFormScreen() {
     }
   };
   const handleVerifyOtp = async (otp: string) => {
-
     try {
+      if (!submissionAction) {
+        Alert.alert("Error", "Please select a submission action again.");
+        return;
+      }
 
       setSubmitting(true);
 
@@ -494,38 +504,25 @@ export default function InspectionFormScreen() {
       );
 
       if (!response.data.status) {
-
         Alert.alert(
           "Verification Failed",
-          response.data.msg
+          response.data.msg || "Invalid OTP"
         );
-
         return;
       }
 
       setOtpVisible(false);
 
-      Alert.alert(
-        "Success",
-        "OTP Verified Successfully"
-      );
-
-      // FINAL SUBMIT
       await submitInspection(submissionAction);
 
     } catch (e: any) {
-
       Alert.alert(
         "Error",
         e?.response?.data?.msg || "OTP Verification Failed"
       );
-
     } finally {
-
       setSubmitting(false);
-
     }
-
   };
 
   const handleResendOtp = async () => {
@@ -779,6 +776,7 @@ export default function InspectionFormScreen() {
             onEdit={(step: string) => setCurrentStep(step)}
             onSubmit={handleFinalSubmit}
             loading={sendingOtp}
+            submissionAction={submissionAction}
           />
         );
       default:

@@ -801,7 +801,7 @@ export default function CommonForm({
       {getFieldError("form_selector") ? <Text style={styles.fieldError}>{getFieldError("form_selector")}</Text> : null}
 
       {/* Authorised Signatory Details — present in the Blade common section */}
-      <Text style={styles.heading}>Authorised Signatory Details</Text>
+      <Text style={styles.heading}>Employer Authorised Signatory Details</Text>
       <Text style={styles.label}>Authorised Signatory Name <Text style={styles.required}>*</Text></Text>
       <TextInput
         style={[styles.input, hasFieldError("authorised_signatory_name") && styles.inputError]}

@@ -101,6 +101,7 @@ export default function PreviewForm({
     onEdit,
     onSubmit,
     loading,
+    submissionAction,
 }: any) {
 
     const employer = common?.common_data?.employer || {};
@@ -110,9 +111,6 @@ export default function PreviewForm({
     const [estPhotoUri, setEstPhotoUri] = useState("");
     const [emplSignUri, setEmplSignUri] = useState("");
     const [inspectorSignUri, setInspectorSignUri] = useState("");
-    const [selectedSubmitAction, setSelectedSubmitAction] = useState<
-        "inspection_close" | "send_compliance"
-    >("inspection_close");
 
     // const [complianceDirections, setComplianceDirections] = useState("");
 
@@ -195,6 +193,7 @@ export default function PreviewForm({
                 <Row label="First Name" value={employer.first_name} />
                 <Row label="Last Name" value={employer.last_name} />
                 <Row label="Mobile" value={employer.mobile} />
+                <Row label="Alternate mobile no" value={employer.empl_alt_mobile_no} />
                 <Row label="Email" value={employer.email} />
             </Section>
 
@@ -347,48 +346,46 @@ export default function PreviewForm({
             )}
 
             <View style={{ marginTop: 18, marginBottom: 24 }}>
-                <Text style={previewStyles.subSectionTitle}>Submission Action</Text>
+                <Text style={previewStyles.subSectionTitle}>
+                    Submission Action
+                </Text>
 
+                {/* Inspection Close */}
                 <TouchableOpacity
                     style={[
                         previewStyles.submitButton,
-                        {
-                            backgroundColor:
-                                selectedSubmitAction === "inspection_close" ? "#1B5E20" : "#777",
-                        },
+                        { backgroundColor: "#1B5E20" },
                     ]}
-                    onPress={() => setSelectedSubmitAction("inspection_close")}
+                    disabled={loading}
+                    onPress={() => onSubmit?.("inspection_close")}
                 >
-                    <Text style={previewStyles.submitText}>Inspection Close</Text>
+                    {loading && submissionAction === "inspection_close" ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={previewStyles.submitText}>
+                            Inspection Close
+                        </Text>
+                    )}
                 </TouchableOpacity>
 
+                {/* Send For Compliance */}
                 <TouchableOpacity
                     style={[
                         previewStyles.submitButton,
                         {
-                            backgroundColor:
-                                selectedSubmitAction === "send_compliance" ? "#1565C0" : "#777",
+                            backgroundColor: "#1565C0",
                             marginTop: 10,
                         },
                     ]}
-                    onPress={() => setSelectedSubmitAction("send_compliance")}
-                >
-                    <Text style={previewStyles.submitText}>
-                        Send For Compliance
-                    </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={previewStyles.submitButton}
                     disabled={loading}
-                    onPress={() => {
-                        onSubmit?.(selectedSubmitAction);
-                    }}
+                    onPress={() => onSubmit?.("send_compliance")}
                 >
-                    {loading ? (
+                    {loading && submissionAction === "send_compliance" ? (
                         <ActivityIndicator color="#fff" />
                     ) : (
-                        <Text style={previewStyles.submitText}>Continue to OTP</Text>
+                        <Text style={previewStyles.submitText}>
+                            Send For Compliance with Direction
+                        </Text>
                     )}
                 </TouchableOpacity>
             </View>
@@ -490,6 +487,11 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
 
         const loadViolationPhoto = async () => {
             const photoPath = data?.combined_violation_photo;
+            if (photoPath && typeof photoPath === "object" && photoPath.uri) {
+                setViolationPhotoUri(photoPath.uri);
+                setPhotoError(false);
+                return;
+            }
 
             if (!photoPath) {
                 setViolationPhotoUri("");
@@ -542,9 +544,24 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
         };
     }, [data?.combined_violation_photo]);
 
-    const directions = Array.isArray(data?.combined_directions)
-        ? data.combined_directions
-        : [];
+    const hasDirections =
+        data?.has_combined_directions ||
+        data?.combined_has_directions ||
+        (Array.isArray(data?.combined_directions) &&
+            data.combined_directions.some((item: any) =>
+                String(typeof item === "object" ? item?.direction || "" : item || "").trim()
+            )
+            ? "Yes"
+            : "No");
+
+    const directions =
+        hasDirections === "Yes" && Array.isArray(data?.combined_directions)
+            ? data.combined_directions
+                .map((item: any) =>
+                    typeof item === "string" ? item : item?.direction || ""
+                )
+                .filter((item: string) => item.trim() !== "")
+            : [];
 
     const rows = (fields: string[][]) => fields.map(([key, label]) => ({
         label,
@@ -554,7 +571,10 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
 
     return (
         <View style={previewStyles.card}>
-            <Text style={previewStyles.sectionTitle}>Combined Inspection Report</Text>
+            <Text style={previewStyles.sectionTitle}>OSH CODE INSPECTION CHECKLIST - COMBINED FORM
+                {"\n"}
+                (Occupational Safety, Health and Working Conditions Code, 2020)</Text>
+
 
             <Text style={previewStyles.subSectionTitle}>Inspection Details</Text>
             <InspectionTable rows={[
@@ -570,10 +590,16 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
                 { label: "GPS Longitude", value: common?.common_data?.gps_location?.longitude },
             ]} />
 
-            <Text style={previewStyles.subSectionTitle}>Workforce and Other Details</Text>
+
             <InspectionTable rows={[
                 { label: "Registration / License Number", value: data?.registration_number || eodbAse?.registration_number },
-                { label: "Nature of Activity", value: data?.nature_of_activity || eodbAse?.nature_of_business },
+                {
+                    label: "Nature of Activity",
+                    value:
+                        data?.nature_of_activity ||
+                        eodbAse?.nature_of_activity ||
+                        eodbAse?.nature_of_business,
+                },
                 { label: "Direct Workers", value: data?.combined_workers_direct },
                 { label: "Women Workers", value: data?.combined_women_workers },
                 { label: "Migrant Workers", value: data?.combined_migrant_workers },
@@ -602,12 +628,13 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
                 </View>
             ))}
 
-            <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
+            <Text style={previewStyles.subSectionTitle}> Findings and Action</Text>
+
+
             <InspectionTable rows={[
                 { label: "Violations Observed", value: data?.combined_violations_observed },
                 { label: "Imminent Danger", value: data?.combined_imminent_danger },
-                { label: "Compliance Deadline", value: data?.combined_compliance_deadline },
-                { label: "Follow-up Date", value: data?.combined_followup_date },
+
                 {
                     label: "Authorised Signatory Name",
                     value:
@@ -654,7 +681,15 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
                     Violation evidence photo: Not provided
                 </Text>
             )}
+            <InspectionTable
+                rows={[
+                    {
+                        label: "Are any directions required?",
+                        value: hasDirections,
+                    },
 
+                ]}
+            />
             {directions.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Directions</Text>
@@ -665,6 +700,22 @@ function CombinedPreview({ data = {}, eodbCommon, eodbAse, common, inspectionRec
                     ))}
                 </>
             )}
+            {hasDirections === "Yes" && (
+                <InspectionTable
+                    rows={[
+                        {
+                            label: "Compliance Deadline",
+                            value: data?.combined_compliance_deadline,
+                        },
+                        {
+                            label: "Follow-up Date",
+                            value: data?.combined_followup_date,
+                        },
+                    ]}
+                />
+            )}
+
+
 
             <TouchableOpacity style={previewStyles.editButton} onPress={onEdit}>
                 <Text style={previewStyles.editText}>✏ Edit Combined Inspection</Text>
@@ -687,13 +738,14 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "Category of Business", value: data?.category_of_business },
         { label: "Date of expiry of previous license", value: data?.date_of_expiry_previous_license },
         { label: "No. of workers mentioned in previous license", value: data?.previous_license_worker_count },
-        { label: "Contact Number and e-mail", value: data?.contact_number_email },
+        { label: "Contact Number", value: data?.contact_number },
+        { label: "Email", value: data?.email },
         { label: "Date of Commencement of business", value: data?.date_of_commencement },
-        { label: "Opening and closing hours (under Sec-34)", value: data?.opening_and_closing_hours },
+        { label: "Opening Time (under Sec-34)", value: data?.opening_hours_am },
+        { label: "Closing Time (under Sec-34)", value: data?.closing_hour_pm },
         { label: "Certificate of Registration/Intimation and Date of Registration/Intimation (Obtained / Not obtained) ", value: data?.certificate_registration_date },
         { label: "Registration Number", value: data?.registration_number },
-        { label: "Certificate of Renewal of Registration under Sec-7 (Obtained / Not obtained)", value: data?.certificate_renewal_obtained },
-        { label: "Whether Registration / Renewal Certificate displayed or not (under Sec-6)", value: data?.whether_certificate_displayed },
+
     ];
 
     // ── Workplace Safety and Health Measures ──
@@ -706,32 +758,68 @@ function ASEPreview({ data, onEdit }: any) {
         { label: "Drinking Water (Section 18)", value: data?.drinking_water_ase },
         { label: "Latrine & Urinal (Section 19)", value: data?.latrine_urinal_ase },
         { label: "First Aid (Section 19)", value: data?.first_aid_ase },
-        { label: "Creche Facility (Section 20)", value: data?.creche_facility_ase },
-        { label: "Canteen (Section 22)", value: data?.canteen_ase },
+        // { label: "Creche Facility (Section 20)", value: data?.creche_facility_ase },
+        // { label: "Canteen (Section 22)", value: data?.canteen_ase },
     ];
 
     // ── Inspection Findings ──
     const findingsRows = [
         { label: "Issue of appointment letters (Section 16)", value: data?.issue_of_appointment_letters_ase },
         { label: "Issue of identity cards (Section 16)", value: data?.issue_of_identity_card_ase },
-        { label: "Issue of payslips", value: data?.issue_of_payslip_ase },
         { label: "Applicability of ESIC to the establishment as per the Employees' State Insurance Act, 1948", value: data?.applicable_of_ESIC_ase },
         { label: "Number of employees covered under ESIC", value: data?.ESIC_ase_no_of_empl },
         { label: "Maintenance of registers against each employee (Section 25)", value: data?.maintenance_of_registers_ase },
         { label: "Whether annual return is submitted or not? (Section 26)", value: data?.whether_annual_rep_submitted_ase },
         { label: "Has any adolescent been employed?", value: data?.is_adolescent_employed_ase },
-        { label: "Intimation Obtained (Section 7)", value: data?.intimation_obtained_ase },
-        { label: "Overtime Wages Paid for Extra Working Hours (Section 14)", value: data?.overtime_wages_paid_ase },
-        { label: "Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)", value: data?.leaves_and_holidays_provided_ase },
+
+    ];
+    const satutaryRows = [
+        {
+            label: "Intimation Obtained (Section 7)",
+            value: data?.intimation_obtained_ase,
+        },
+        {
+            label: "Engagement of Women Employees in Night Shifts (Section 11(2))",
+            children: [
+                {
+                    label: "Written Consent Taken",
+                    value: data?.women_written_consent_ase,
+                },
+                {
+                    label: "Women Security Guards Available",
+                    value: data?.women_security_guards_ase,
+                },
+                {
+                    label: "CCTV Available",
+                    value: data?.cctv_available_ase,
+                },
+                {
+                    label: "Transportation Provided",
+                    value: data?.transportation_provided_ase,
+                },
+                {
+                    label: "Separate Restrooms Provided",
+                    value: data?.separate_restrooms_ase,
+                },
+            ],
+        },
+        {
+            label: "Overtime Wages Paid for Extra Working Hours (Section 14)",
+            value: data?.overtime_wages_paid_ase,
+        },
+        {
+            label: "Annual Leave, Casual Leave, Sick Leave and Other Prescribed Holidays Provided (Section 17)",
+            value: data?.leaves_and_holidays_provided_ase,
+        },
     ];
 
-    const womenNightShiftRows = [
-        { label: "Written Consent Taken", value: data?.women_written_consent_ase },
-        { label: "Women Security Guards Available", value: data?.women_security_guards_ase },
-        { label: "CCTV Available", value: data?.cctv_available_ase },
-        { label: "Transportation Provided", value: data?.transportation_provided_ase },
-        { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
-    ];
+    // const womenNightShiftRows = [
+    //     { label: "Written Consent Taken", value: data?.women_written_consent_ase },
+    //     { label: "Women Security Guards Available", value: data?.women_security_guards_ase },
+    //     { label: "CCTV Available", value: data?.cctv_available_ase },
+    //     { label: "Transportation Provided", value: data?.transportation_provided_ase },
+    //     { label: "Separate Restrooms Provided", value: data?.separate_restrooms_ase },
+    // ];
 
     // ── Adolescent Worker Details ──
     const adolescents = data?.adolescent_details_ase || [];
@@ -747,16 +835,31 @@ function ASEPreview({ data, onEdit }: any) {
             {/* Establishment / Employer Details */}
             <Text style={previewStyles.subSectionTitle}>Establishment / Employer Details</Text>
             <InspectionTable rows={establishmentRows} />
+            {/* Permanent Workers */}
+            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Permanent / Regular Workers)</Text>
+            {renderWorkerTable(data, "permanent")}
 
-            {/* Workplace Safety and Health Measures */}
-            <Text style={previewStyles.subSectionTitle}>Workplace Safety and Health Measures</Text>
-            <InspectionTable rows={safetyRows} />
+            {/* Temporary/Casual Workers */}
+            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Temporary/Casual worker)</Text>
+            {renderWorkerTable(data, "temporary", true)}
+
+            {/* Contract Labour */}
+            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Contract labour)</Text>
+            {renderWorkerTable(data, "contract")}
+
+            {/* Rate of wages paid */}
+            <Text style={previewStyles.subSectionTitle}>Rate of wages paid</Text>
+            {renderWorkerTable(data, "wages_paid")}
+
+            <Text style={previewStyles.subSectionTitle}>Statutory Compliance Requirements</Text>
+            <InspectionTable rows={satutaryRows} />
+            {/* <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
+            <InspectionTable rows={womenNightShiftRows} /> */}
+
+
             {/* Inspection Findings */}
             <Text style={previewStyles.subSectionTitle}>Inspection Findings</Text>
             <InspectionTable rows={findingsRows} />
-
-            <Text style={previewStyles.subSectionTitle}>Engagement of Women Employees in Night Shifts (Section 11(2))</Text>
-            <InspectionTable rows={womenNightShiftRows} />
 
             {/* Adolescent Worker Details */}
             {data?.is_adolescent_employed_ase === "Yes" && adolescents.length > 0 && (
@@ -781,35 +884,24 @@ function ASEPreview({ data, onEdit }: any) {
                     ))}
                 </>
             )}
+            {/* Workplace Safety and Health Measures */}
+            <Text style={previewStyles.subSectionTitle}>Workplace Safety and Health Measures</Text>
+            <InspectionTable rows={safetyRows} />
 
-            {/* Permanent Workers */}
-            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Permanent / Regular Workers)</Text>
-            {renderWorkerTable(data, "permanent")}
 
-            {/* Temporary/Casual Workers */}
-            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Temporary/Casual worker)</Text>
-            {renderWorkerTable(data, "temporary", true)}
 
-            {/* Contract Labour */}
-            <Text style={previewStyles.subSectionTitle}>Number of workers employed (Contract labour)</Text>
-            {renderWorkerTable(data, "contract")}
 
-            {/* Rate of wages paid */}
-            <Text style={previewStyles.subSectionTitle}>Rate of wages paid</Text>
-            {renderWorkerTable(data, "wages_paid")}
+
+
 
             {/* Wages & Work */}
-            <Text style={previewStyles.subSectionTitle}>Wages & Work</Text>
+
             <InspectionTable rows={[
                 { label: "Whether the notified wages have been paid (Yes/No)", value: data?.whether_notified_wages_paid },
                 { label: "Hours of Work in a day of the workers (under Sec-13)", value: data?.hours_of_work_a_day },
                 { label: "Working hours of female employees under Sec 11(2)", value: data?.working_hours_of_female },
                 { label: "Whether weekly holidays provided to employees under Sec-15(2)", value: data?.whether_weekly_holidays_provided },
-            ]} />
 
-            {/* Prescribed Registers */}
-            <Text style={previewStyles.subSectionTitle}>Whether prescribed registers are maintained under Sec-25</Text>
-            <InspectionTable rows={[
                 { label: "Whether prescribed registers are maintained under Sec-25", value: data?.wheather_prescribed_reg_maintained },
                 { label: "(a) Register of hours of work and interval of rest", value: data?.register_of_hours_of_work },
                 { label: "(b) Register of overtime", value: data?.register_of_overtime },
@@ -940,25 +1032,12 @@ function ContractPreview({ data, onEdit }: any) {
         <View style={previewStyles.card}>
             <Text style={previewStyles.sectionTitle}>Contract Labour Inspection Report</Text>
 
-           
+
             <Text style={previewStyles.subSectionTitle}>
                 Inspection Report on The Contract Labour
                 (Under Occupational Safety, Health and Working Conditions Code, 2020)
             </Text>
             <InspectionTable rows={contractRows.slice(0, 33)} />
-
-            <Text style={previewStyles.subSectionTitle}>
-                Inspection Report on the Contract Labour
-                (under Code on Wages, 2019)
-            </Text>
-            <InspectionTable rows={contractRows.slice(33, 36)} />
-
-            <Text style={previewStyles.subSectionTitle}>
-                Inspection Report on the Contract Labour
-                (under Code on Social Security, 2020)
-            </Text>
-            <InspectionTable rows={contractRows.slice(36)} />
-
             {data?.is_adolescent_employed_contract === "Yes" && adolescents.length > 0 && (
                 <>
                     <Text style={previewStyles.subSectionTitle}>Adolescent Worker Details</Text>
@@ -986,6 +1065,26 @@ function ContractPreview({ data, onEdit }: any) {
                     })}
                 </>
             )}
+
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on the Contract Labour
+                (under Code on Wages, 2019)
+            </Text>
+            <InspectionTable
+                rows={contractRows.slice(33, 36)}
+                startNumber={34}
+            />
+
+            <Text style={previewStyles.subSectionTitle}>
+                Inspection Report on the Contract Labour
+                (under Code on Social Security, 2020)
+            </Text>
+            <InspectionTable
+                rows={contractRows.slice(36)}
+                startNumber={37}
+            />
+
+
 
             <Text style={previewStyles.subSectionTitle}>Directions</Text>
             <InspectionTable rows={[{ label: "Is there any directions to be mentioned?", value: hasDirections || "-" }]} />

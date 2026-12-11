@@ -27,6 +27,7 @@ type TrackApplication = {
     id: number;
     applRefNo: string;
     receiverId: number;
+    receiverRoleId: number;
     submissionLocation: string;
     officerName: string;
     officerRole: string;
@@ -34,6 +35,8 @@ type TrackApplication = {
     heldFor: string;
     noOfWorkers?: number;
     isComplaintBased?: boolean;
+    statusCode: string;
+
 };
 
 type ViewType = "" | "regular" | "complaint";
@@ -84,9 +87,11 @@ export default function TrackScreen() {
         ],
         [locations, locationSearch]
     );
+    console.log(applications);
 
     // Read the authenticated user's role from the dashboard endpoint.
     // This controls UI visibility only. The Laravel API enforces access.
+
     useEffect(() => {
         let active = true;
 
@@ -125,7 +130,7 @@ export default function TrackScreen() {
                     Alert.alert(
                         "Error",
                         error?.response?.data?.message ||
-                            "Unable to identify your user role."
+                        "Unable to identify your user role."
                     );
                 }
             } finally {
@@ -180,7 +185,7 @@ export default function TrackScreen() {
                     Alert.alert(
                         "Error",
                         error?.response?.data?.message ||
-                            "Unable to load applications."
+                        "Unable to load applications."
                     );
                 }
             } finally {
@@ -306,7 +311,7 @@ export default function TrackScreen() {
                                             style={[
                                                 styles.viewTypeButton,
                                                 isSelected &&
-                                                    styles.viewTypeButtonActive,
+                                                styles.viewTypeButtonActive,
                                             ]}
                                             onPress={() =>
                                                 setSelectedViewType(option.value)
@@ -317,7 +322,7 @@ export default function TrackScreen() {
                                                 style={[
                                                     styles.viewTypeButtonText,
                                                     isSelected &&
-                                                        styles.viewTypeButtonTextActive,
+                                                    styles.viewTypeButtonTextActive,
                                                 ]}
                                             >
                                                 {option.label}
@@ -442,10 +447,22 @@ export default function TrackScreen() {
                                     },
                                 })
                             }
-                            onReminder={() => {
-                                setSelectedApplication(item);
-                                setShowReminder(true);
-                            }}
+                            onReminder={
+                                [2, 3, 4, 5].includes(Number(roleId)) &&
+                                    ![
+                                        "INSPECTION_CLOSED",
+                                        "PROSECUTION_INITIATED",
+                                        "PROSECUTION_COMPLETE",
+                                        "FINAL_COMPOUNDING_COMPLETED",
+                                        "ADJUDICATION_INITIATED",
+                                        "FINAL_ADJUDICATION_COMPLETED",
+                                    ].includes(item.statusCode)
+                                    ? () => {
+                                        setSelectedApplication(item);
+                                        setShowReminder(true);
+                                    }
+                                    : undefined
+                            }
                         />
                     )}
                     ListEmptyComponent={
@@ -488,7 +505,7 @@ export default function TrackScreen() {
                                         <React.Fragment key={number}>
                                             {index > 0 &&
                                                 visiblePages[index - 1] !==
-                                                    number - 1 && (
+                                                number - 1 && (
                                                     <Text
                                                         style={
                                                             styles.pageEllipsis
@@ -502,7 +519,7 @@ export default function TrackScreen() {
                                                 style={[
                                                     styles.pageNumberButton,
                                                     page === number &&
-                                                        styles.pageNumberButtonActive,
+                                                    styles.pageNumberButtonActive,
                                                 ]}
                                                 onPress={() =>
                                                     changePage(number)
@@ -515,7 +532,7 @@ export default function TrackScreen() {
                                                     style={[
                                                         styles.pageNumberText,
                                                         page === number &&
-                                                            styles.pageNumberTextActive,
+                                                        styles.pageNumberTextActive,
                                                     ]}
                                                 >
                                                     {number}
@@ -529,7 +546,7 @@ export default function TrackScreen() {
                                 style={[
                                     styles.pageButton,
                                     page === lastPage &&
-                                        styles.pageButtonDisabled,
+                                    styles.pageButtonDisabled,
                                 ]}
                                 onPress={() => changePage(page + 1)}
                                 disabled={page === lastPage || loading}

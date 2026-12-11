@@ -32,14 +32,23 @@ type TimelineEvent = {
     actorRole?: string;
     actorOffice?: string;
     remarks?: string;
-    kind: "application" | "initiated" | "employer" | "official";
+    kind: "application" | "initiated" | "employer" | "official" | "notice" | "showCauseReply" | "officialCompounding" | "compoundingAccepted" | "finalCompounding" | "adjudicationInitiated" | "finalAdjudication" | "prosecutionApproved" | "prosecutionComplete";
     payload?: AnyRecord;
     current?: boolean;
 };
-console.log('sadjghasdhj');
 
-const safeObject = (value: any): AnyRecord =>
-    value && typeof value === "object" && !Array.isArray(value) ? value : {};
+const safeObject = (value: any): AnyRecord => {
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    if (typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+            return {};
+        }
+    }
+    return {};
+};
 
 const safeArray = (value: any): any[] => {
     if (Array.isArray(value)) return value;
@@ -123,7 +132,7 @@ function DocumentRow({
                     {available ? (
                         <>
                             <CheckCircle2 size={14} color="#16A34A" />
-                            <Text style={styles.availableText}>Available</Text>
+                            <Text style={styles.availableText}>{onPress ? "Uploaded" : "Path recorded"}</Text>
                         </>
                     ) : (
                         <Text style={styles.unavailableText}>Not available</Text>
@@ -171,7 +180,7 @@ function InspectionReports({
                             label="Inspection Report"
                             path={item.inspection_report}
                             onPress={() =>
-                                onOpenReport(section.key as "ase" | "contract" | "minimumwage"| "combined")
+                                onOpenReport(section.key as "ase" | "contract" | "minimumwage" | "combined")
                             }
                             loading={downloadingType === section.key}
                         />
@@ -205,7 +214,15 @@ function InfoLine({ label, value }: { label: string; value: any }) {
     );
 }
 
-function EmployerSubmission({ entry }: { entry: AnyRecord }) {
+function EmployerSubmission({
+    entry,
+    onOpenDocument,
+    downloadingDocument,
+}: {
+    entry: AnyRecord;
+    onOpenDocument: (path: string) => void;
+    downloadingDocument: string | null;
+}) {
     const sections = Object.entries(safeObject(entry)).filter(
         ([key, value]) => key !== "submitted_at" && Array.isArray(value)
     );
@@ -221,7 +238,12 @@ function EmployerSubmission({ entry }: { entry: AnyRecord }) {
                         <Text style={styles.subPanelTitle}>{titleCase(key)}</Text>
                         {(rows as any[]).map((row, index) => (
                             <View key={`${key}-${index}`}>
-                                <DocumentRow label="Employer Document" path={row.document} />
+                                <DocumentRow
+                                    label="Employer Document"
+                                    path={row.document}
+                                    onPress={row.document ? () => onOpenDocument(row.document) : undefined}
+                                    loading={downloadingDocument === row.document}
+                                />
                                 <InfoLine label="Resolved" value={row.resolved} />
                                 <DirectionBox>
                                     <Text style={styles.directionStrong}>Employer Response to Direction: </Text>
@@ -241,7 +263,15 @@ function EmployerSubmission({ entry }: { entry: AnyRecord }) {
     );
 }
 
-function OfficialReview({ entry }: { entry: AnyRecord }) {
+function OfficialReview({
+    entry,
+    onOpenDocument,
+    downloadingDocument,
+}: {
+    entry: AnyRecord;
+    onOpenDocument: (path: string) => void;
+    downloadingDocument: string | null;
+}) {
     const sections = Object.entries(safeObject(entry)).filter(
         ([key, value]) => key !== "submitted_at" && Array.isArray(value)
     );
@@ -257,7 +287,12 @@ function OfficialReview({ entry }: { entry: AnyRecord }) {
                         <Text style={styles.subPanelTitle}>{titleCase(key)}</Text>
                         {(rows as any[]).map((row, index) => (
                             <View key={`${key}-${index}`}>
-                                <DocumentRow label="Submitted Document" path={row.document} />
+                                <DocumentRow
+                                    label="Submitted Document"
+                                    path={row.document}
+                                    onPress={row.document ? () => onOpenDocument(row.document) : undefined}
+                                    loading={downloadingDocument === row.document}
+                                />
                                 <DirectionBox>
                                     <Text style={styles.directionStrong}>Resolved: </Text>
                                     {row.resolved || "—"}
@@ -295,15 +330,20 @@ export default function TrackHistoryScreen() {
     const [loading, setLoading] = useState(true);
     const [history, setHistory] = useState<AnyRecord[]>([]);
     const [complianceData, setComplianceData] = useState<AnyRecord>({});
+    const [compoundingData, setCompoundingData] = useState<AnyRecord>({});
+    const [adjudicationSignedRequestPath, setAdjudicationSignedRequestPath] = useState<string | null>(null);
+    const [prosecutionAppSignedPath, setProsecutionAppSignedPath] = useState<string | null>(null);
+    const [prosecutionReportsData, setProsecutionReportsData] = useState<AnyRecord[]>([]);
     const [officer, setOfficer] = useState<AnyRecord>({});
     const [showCauseHistory, setShowCauseHistory] = useState<AnyRecord | null>(null);
     const [showCauseVisible, setShowCauseVisible] = useState(false);
     const [reInitiated, setReInitiated] = useState(false);
     const [downloadingType, setDownloadingType] = useState<string | null>(null);
+    const [downloadingDocument, setDownloadingDocument] = useState<string | null>(null);
 
     // Download the same generated PDF served by the existing Laravel export route.
     const openInspectionReport = async (
-        type: "ase" | "contract" | "minimumwage"|"combined"
+        type: "ase" | "contract" | "minimumwage" | "combined"
     ) => {
         if (!applRefNo || downloadingType) return;
 
@@ -342,7 +382,7 @@ export default function TrackHistoryScreen() {
             if (download.status < 200 || download.status >= 300) {
                 try {
                     await FileSystem.deleteAsync(download.uri, { idempotent: true });
-                } catch {}
+                } catch { }
 
                 if (download.status === 401 || download.status === 403) {
                     throw new Error("You are not authorized to view this inspection report.");
@@ -379,6 +419,309 @@ export default function TrackHistoryScreen() {
         }
     };
 
+    // Download an employer/official compliance document through the
+    // application-authorized Laravel endpoint.
+    const openComplianceDocument = async (path: string) => {
+        if (!applRefNo || !path || downloadingDocument) return;
+
+        try {
+            setDownloadingDocument(path);
+
+            const token = await AsyncStorage.getItem("token");
+            if (!token) {
+                Alert.alert("Session expired", "Please log in again to view this document.");
+                router.replace("/login");
+                return;
+            }
+
+            const baseUrl = String(API.defaults.baseURL || "").replace(/\/$/, "");
+            if (!baseUrl) throw new Error("API base URL is not configured.");
+
+            const url = `${baseUrl}/track/documents/compliance/${encodeURIComponent(applRefNo)}?path=${encodeURIComponent(path)}`;
+            const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+            if (!directory) throw new Error("A local folder is not available for this document.");
+
+            const safeName = path.split("/").pop()?.replace(/[^a-zA-Z0-9._-]/g, "_") || "Compliance_Document.pdf";
+            const localUri = `${directory}${Date.now()}_${safeName}`;
+
+            const download = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: "application/pdf,application/octet-stream,application/json",
+                },
+            });
+
+            if (download.status < 200 || download.status >= 300) {
+                try { await FileSystem.deleteAsync(download.uri, { idempotent: true }); } catch { }
+                if (download.status === 401) throw new Error("Your session has expired. Please log in again.");
+                if (download.status === 403) throw new Error("You are not authorized to access this document.");
+                if (download.status === 404) throw new Error("This uploaded document is not present on the server.");
+                throw new Error(`Document could not be downloaded (HTTP ${download.status}).`);
+            }
+
+            const info = await FileSystem.getInfoAsync(download.uri);
+            if (!info.exists || (info.size ?? 0) < 1) {
+                throw new Error("The server returned an empty document.");
+            }
+
+            const mimeType = download.headers?.["Content-Type"] || "application/pdf";
+            if (!(await Sharing.isAvailableAsync())) {
+                Alert.alert("Document downloaded", `Saved at: ${download.uri}`);
+                return;
+            }
+
+            await Sharing.shareAsync(download.uri, {
+                mimeType,
+                dialogTitle: "View Uploaded Document",
+            });
+        } catch (error: any) {
+            console.log("Compliance document download error:", error?.message || error);
+            Alert.alert("Unable to open document", error?.message || "Please try again.");
+        } finally {
+            setDownloadingDocument(null);
+        }
+    };
+
+
+    // Show Cause PDFs are stored on Laravel's PUBLIC disk and must use
+    // the dedicated authenticated Show Cause endpoint (not the regular
+    // compliance-document endpoint, which checks the PRIVATE disk).
+    const openShowCauseDocument = async (path: string) => {
+        if (!applRefNo || !path || downloadingDocument) return;
+
+        try {
+            setDownloadingDocument(path);
+
+            const token = await AsyncStorage.getItem("token");
+            if (!token) {
+                Alert.alert("Session expired", "Please log in again to view this document.");
+                router.replace("/login");
+                return;
+            }
+
+            const rawBaseUrl = String(API.defaults.baseURL || "");
+            const baseUrl = rawBaseUrl.endsWith("/") ? rawBaseUrl.slice(0, -1) : rawBaseUrl;
+            if (!baseUrl) throw new Error("API base URL is not configured.");
+
+            const url = `${baseUrl}/track/documents/show-cause/${encodeURIComponent(applRefNo)}?path=${encodeURIComponent(path)}`;
+            const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+            if (!directory) throw new Error("A local folder is not available for this document.");
+
+            const safeName = path.split("/").pop()?.replace(/[^a-zA-Z0-9._-]/g, "_") || "Show_Cause_Document.pdf";
+            const localUri = `${directory}${Date.now()}_${safeName}`;
+
+            const download = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: "application/pdf,application/octet-stream,application/json",
+                },
+            });
+
+            if (download.status < 200 || download.status >= 300) {
+                try { await FileSystem.deleteAsync(download.uri, { idempotent: true }); } catch { }
+                if (download.status === 401) throw new Error("Your session has expired. Please log in again.");
+                if (download.status === 403) throw new Error("You are not authorized to access this Show Cause document.");
+                if (download.status === 404) throw new Error("The Show Cause PDF was not found. Check its saved path and public storage location.");
+                throw new Error(`Show Cause document could not be downloaded (HTTP ${download.status}).`);
+            }
+
+            const info = await FileSystem.getInfoAsync(download.uri);
+            if (!info.exists || (info.size ?? 0) < 1) {
+                throw new Error("The server returned an empty document.");
+            }
+
+            const mimeType = download.headers?.["Content-Type"] || "application/pdf";
+            if (!(await Sharing.isAvailableAsync())) {
+                Alert.alert("Document downloaded", `Saved at: ${download.uri}`);
+                return;
+            }
+
+            await Sharing.shareAsync(download.uri, {
+                mimeType,
+                dialogTitle: "View Show Cause Document",
+            });
+        } catch (error: any) {
+            console.log("Show Cause document download error:", error?.message || error);
+            Alert.alert("Unable to open Show Cause document", error?.message || "Please try again.");
+        } finally {
+            setDownloadingDocument(null);
+        }
+    };
+
+    // Prosecution documents are resolved and authorized by the Laravel API.
+    const openProsecutionDocument = async (path: string) => {
+        if (!applRefNo || !path || downloadingDocument) return;
+
+        try {
+            setDownloadingDocument(path);
+            const token = await AsyncStorage.getItem("token");
+            if (!token) {
+                Alert.alert("Session expired", "Please log in again to view this document.");
+                router.replace("/login");
+                return;
+            }
+
+            const rawBaseUrl = String(API.defaults.baseURL || "");
+            const baseUrl = rawBaseUrl.endsWith("/") ? rawBaseUrl.slice(0, -1) : rawBaseUrl;
+            if (!baseUrl) throw new Error("API base URL is not configured.");
+
+            const url = `${baseUrl}/track/documents/prosecution/${encodeURIComponent(applRefNo)}?path=${encodeURIComponent(path)}`;
+            const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+            if (!directory) throw new Error("A local folder is not available for this document.");
+
+            const safeName = path.split("/").pop()?.replace(/[^a-zA-Z0-9._-]/g, "_") || "Prosecution_Document.pdf";
+            const localUri = `${directory}${Date.now()}_${safeName}`;
+            const download = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: "application/pdf,application/octet-stream,application/json",
+                },
+            });
+
+            if (download.status < 200 || download.status >= 300) {
+                try { await FileSystem.deleteAsync(download.uri, { idempotent: true }); } catch { }
+                if (download.status === 401) throw new Error("Your session has expired. Please log in again.");
+                if (download.status === 403) throw new Error("You are not authorized to access this prosecution document.");
+                if (download.status === 404) throw new Error("The prosecution document was not found on the server.");
+                throw new Error(`Prosecution document could not be downloaded (HTTP ${download.status}).`);
+            }
+
+            const info = await FileSystem.getInfoAsync(download.uri);
+            if (!info.exists || (info.size ?? 0) < 1) throw new Error("The server returned an empty document.");
+            if (!(await Sharing.isAvailableAsync())) {
+                Alert.alert("Document downloaded", `Saved at: ${download.uri}`);
+                return;
+            }
+            await Sharing.shareAsync(download.uri, {
+                mimeType: download.headers?.["Content-Type"] || "application/pdf",
+                dialogTitle: "View Prosecution Document",
+            });
+        } catch (error: any) {
+            console.log("Prosecution document download error:", error?.message || error);
+            Alert.alert("Unable to open prosecution document", error?.message || "Please try again.");
+        } finally {
+            setDownloadingDocument(null);
+        }
+    };
+
+    // Download the adjudication request document through an application-authorized API endpoint.
+    const openAdjudicationDocument = async () => {
+        if (!applRefNo || downloadingDocument) return;
+
+        try {
+            setDownloadingDocument("adjudication-request");
+
+            const token = await AsyncStorage.getItem("token");
+            if (!token) {
+                Alert.alert("Session expired", "Please log in again to view this document.");
+                router.replace("/login");
+                return;
+            }
+
+            const baseUrl = String(API.defaults.baseURL || "").replace(/\/$/, "");
+            if (!baseUrl) throw new Error("API base URL is not configured.");
+
+            const url = `${baseUrl}/track/documents/adjudication/${encodeURIComponent(applRefNo)}`;
+            const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+            if (!directory) throw new Error("A local folder is not available for this document.");
+
+            const localUri = `${directory}Adjudication_Request_${Date.now()}.pdf`;
+            const download = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: "application/pdf,application/octet-stream,application/json",
+                },
+            });
+
+            if (download.status < 200 || download.status >= 300) {
+                try { await FileSystem.deleteAsync(download.uri, { idempotent: true }); } catch { }
+                if (download.status === 401) throw new Error("Your session has expired. Please log in again.");
+                if (download.status === 403) throw new Error("You are not authorized to access this document.");
+                if (download.status === 404) throw new Error("The adjudication request document was not found.");
+                throw new Error(`Document could not be downloaded (HTTP ${download.status}).`);
+            }
+
+            const info = await FileSystem.getInfoAsync(download.uri);
+            if (!info.exists || (info.size ?? 0) < 1) throw new Error("The server returned an empty document.");
+
+            if (!(await Sharing.isAvailableAsync())) {
+                Alert.alert("Document downloaded", `Saved at: ${download.uri}`);
+                return;
+            }
+
+            await Sharing.shareAsync(download.uri, {
+                mimeType: download.headers?.["Content-Type"] || "application/pdf",
+                dialogTitle: "View Adjudication Request",
+            });
+        } catch (error: any) {
+            console.log("Adjudication request document error:", error?.message || error);
+            Alert.alert("Unable to open document", error?.message || "Please try again.");
+        } finally {
+            setDownloadingDocument(null);
+        }
+    };
+
+    // Final compounding files are stored on Laravel's public disk.
+    // The API endpoint resolves the path from CompoundingData after authorization.
+    const openCompoundingDocument = async () => {
+        if (!applRefNo || downloadingDocument) return;
+
+        try {
+            setDownloadingDocument("final-compounding");
+
+            const token = await AsyncStorage.getItem("token");
+            if (!token) {
+                Alert.alert("Session expired", "Please log in again to view this document.");
+                router.replace("/login");
+                return;
+            }
+
+            const baseUrl = String(API.defaults.baseURL || "").replace(/\/$/, "");
+            if (!baseUrl) throw new Error("API base URL is not configured.");
+
+            const url = `${baseUrl}/track/documents/compounding/${encodeURIComponent(applRefNo)}`;
+            const directory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+            if (!directory) throw new Error("A local folder is not available for this document.");
+
+            const localUri = `${directory}Final_Compounding_${Date.now()}.pdf`;
+            const download = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    Accept: "application/pdf,application/octet-stream,application/json",
+                },
+            });
+
+            if (download.status < 200 || download.status >= 300) {
+                try { await FileSystem.deleteAsync(download.uri, { idempotent: true }); } catch { }
+                if (download.status === 401) throw new Error("Your session has expired. Please log in again.");
+                if (download.status === 403) throw new Error("You are not authorized to access this document.");
+                if (download.status === 404) throw new Error("The final compounding document was not found.");
+                throw new Error(`Document could not be downloaded (HTTP ${download.status}).`);
+            }
+
+            const info = await FileSystem.getInfoAsync(download.uri);
+            if (!info.exists || (info.size ?? 0) < 1) {
+                throw new Error("The server returned an empty document.");
+            }
+
+            const mimeType = download.headers?.["Content-Type"] || "application/pdf";
+            if (!(await Sharing.isAvailableAsync())) {
+                Alert.alert("Document downloaded", `Saved at: ${download.uri}`);
+                return;
+            }
+
+            await Sharing.shareAsync(download.uri, {
+                mimeType,
+                dialogTitle: "View Final Compounding Document",
+            });
+        } catch (error: any) {
+            console.log("Final compounding document error:", error?.message || error);
+            Alert.alert("Unable to open document", error?.message || "Please try again.");
+        } finally {
+            setDownloadingDocument(null);
+        }
+    };
+
     useEffect(() => {
         let active = true;
         const loadHistory = async () => {
@@ -389,6 +732,10 @@ export default function TrackHistoryScreen() {
                 if (!active) return;
                 setHistory(safeArray(response?.history));
                 setComplianceData(safeObject(response?.complianceData));
+                setCompoundingData(safeObject(response?.compoundingData));
+                setAdjudicationSignedRequestPath(response?.adjudicationSignedRequestPath || null);
+                setProsecutionAppSignedPath(response?.prosecutionAppSignedPath || null);
+                setProsecutionReportsData(safeArray(response?.prosecutionReportsData));
                 setOfficer(safeObject(response?.officer));
                 setShowCauseHistory(response?.showCauseHistory || null);
                 setShowCauseVisible(Boolean(response?.showCauseVisible));
@@ -422,84 +769,134 @@ export default function TrackHistoryScreen() {
     );
 
     const timelineEvents = useMemo<TimelineEvent[]>(() => {
-        const events: TimelineEvent[] = history.map((item, index) => ({
-            id: `history-${item.id ?? index}`,
-            category: "Application",
-            status: item.status || "Application Update",
-            date: item.date || "",
-            sortDate: parseDate(item.created_at || item.date),
-            actorName:  item.receiverName || item.senderName,
-            actorRole:   item.receiverRole || item.senderRole|| "Officer",
-            actorOffice:   item.receiverOffice || item.senderOffice,
-            remarks: item.remarks,
-            kind: "application",
-            payload: item,
-        }));
+        const events: TimelineEvent[] = history.map((item, index) => {
+            const historyType = String(item.historyType || item.history_type || "APPLICATION").toUpperCase();
+            const timelineStatus = String(
+                item.timelineStatus || item.timeline_status || item.rawStatus || item.status || "Application Update"
+            );
+            const statusLabel = historyType === "APPLICATION" && timelineStatus === "PROSECUTION_INITIATED"
+                ? "Prosecution Requested Approved"
+                : historyType === "APPLICATION" && timelineStatus === "PROSECUTION_COMPLETE"
+                    ? "Prosecution Proceedings & Inspection Findings Uploaded"
+                    : String(item.status || titleCase(timelineStatus));
+            const snapshot = safeObject(item.snapshotData ?? item.snapshot_data ?? item.payload);
 
-        if (complianceData.created_at) {
-            events.push({
-                id: "compliance-initiated",
-                category: "Compliance",
-                status: "Compliance Initiated",
-                date: formatDate(complianceData.created_at),
-                sortDate: parseDate(complianceData.created_at),
-                actorName: displayName(officer.firstname, officer.lastname),
-                actorRole: "Officer",
-                actorOffice: officer.office_name,
-                kind: "initiated",
-            });
-        }
+            // ComplianceHistory.snapshot_data stores a snapshot of the whole
+            // ComplianceData record. The actual per-event form data is nested
+            // inside official_compliance_data / employer_compliance_data.
+            const officialSnapshotEntries = safeArray(snapshot.official_compliance_data);
+            const employerSnapshotEntries = safeArray(snapshot.employer_compliance_data);
 
-        employerEntries.forEach((entry, index) => {
-            events.push({
-                id: `employer-${index}`,
-                category: "Compliance",
-                status: "Compliance Response Submitted",
-                date: formatDate(entry.submitted_at),
-                sortDate: parseDate(entry.submitted_at) || index,
-                actorName: displayName(complianceData.employer_firstname, complianceData.employer_lastname),
-                actorRole: "Employer",
-                kind: "employer",
-                payload: entry,
-            });
-        });
+            const latestOfficialSnapshot = safeObject(
+                officialSnapshotEntries[officialSnapshotEntries.length - 1]
+            );
+            const latestEmployerSnapshot = safeObject(
+                employerSnapshotEntries[employerSnapshotEntries.length - 1]
+            );
 
-        // The first official record contains the inspection reports/directions.
-        // Subsequent records represent an official review of employer responses.
-        officialEntries.forEach((entry, index) => {
-            if (index === 0) {
-                events.push({
-                    id: "official-inspection-reports",
-                    category: "Compliance",
-                    status: "Inspection Reports & Official Directions",
-                    date: formatDate(complianceData.created_at),
-                    sortDate: parseDate(complianceData.created_at) + 1,
-                    actorName: displayName(officer.firstname, officer.lastname),
-                    actorRole: "Officer",
-                    actorOffice: officer.office_name,
-                    kind: "initiated",
-                    payload: entry,
-                });
-            } else {
-                events.push({
-                    id: `official-${index}`,
-                    category: "Compliance",
-                    status: "Compliance Reinitiated",
-                    date: formatDate(entry.submitted_at),
-                    sortDate: parseDate(entry.submitted_at) || index,
-                    actorName: displayName(officer.firstname, officer.lastname),
-                    actorRole: "Officer",
-                    actorOffice: officer.office_name,
-                    kind: "official",
-                    payload: entry,
-                });
+            let kind: TimelineEvent["kind"] = "application";
+            let eventPayload: AnyRecord = item;
+            if (
+                historyType === "APPLICATION" &&
+                timelineStatus === "INSPECTION_CLOSED"
+            ) {
+                kind = "initiated";
+
+                const officialEntries = safeArray(
+                    complianceData.official_compliance_data
+                );
+
+                eventPayload = safeObject(
+                    officialEntries[officialEntries.length - 1]
+                );
             }
+            else if (historyType === "APPLICATION" && timelineStatus === "PROSECUTION_INITIATED") {
+                kind = "prosecutionApproved";
+                eventPayload = { signed_order_path: prosecutionAppSignedPath };
+            } else if (historyType === "APPLICATION" && timelineStatus === "PROSECUTION_COMPLETE") {
+                kind = "prosecutionComplete";
+                eventPayload = { documents: prosecutionReportsData };
+            } else if (historyType === "APPLICATION" && timelineStatus === "COMPOUNDING_REQUEST_SENT") {
+                kind = "officialCompounding";
+                eventPayload = {
+                    official_action: safeObject(compoundingData.official_action),
+                };
+            } else if (
+                historyType === "APPLICATION" &&
+                timelineStatus === "ADJUDICATION_INITIATED"
+            ) {
+                kind = "adjudicationInitiated";
+                eventPayload = { signed_order_path: adjudicationSignedRequestPath };
+            } else if (
+                historyType === "APPLICATION" &&
+                timelineStatus === "FINAL_ADJUDICATION_COMPLETED"
+            ) {
+                kind = "finalAdjudication";
+                eventPayload = compoundingData;
+            } else if (historyType === "APPLICATION" && timelineStatus === "COMPOUNDING_ACCEPTED") {
+                kind = "compoundingAccepted";
+                eventPayload = {
+                    ...compoundingData,
+                    employer_action: safeObject(compoundingData.employer_action),
+                };
+            } else if (
+                historyType === "APPLICATION" &&
+                timelineStatus === "FINAL_COMPOUNDING_COMPLETED"
+            ) {
+                kind = "finalCompounding";
+                eventPayload = compoundingData;
+            }
+
+            if (historyType === "COMPLIANCE") {
+                if (timelineStatus === "COMPLIANCE_INITIATED") {
+                    kind = "initiated";
+                    eventPayload = latestOfficialSnapshot;
+                } else if (
+                    timelineStatus === "COMPLIANCE_RESPONSE_SUBMITTED" ||
+                    timelineStatus === "COMPLIANCE_RESPONSE_RESUBMITTED"
+                ) {
+                    // Regular employer compliance responses remain separate
+                    // from the Show Cause reply saved under showcase_notice.
+                    kind = "employer";
+                    eventPayload = latestEmployerSnapshot;
+                } else if (timelineStatus === "SHOW_CAUSE_REPLY_SUBMITTED") {
+                    kind = "showCauseReply";
+                    const showCauseSnapshot = safeObject(snapshot.showcase_notice);
+                    eventPayload = safeObject(showCauseSnapshot.employer_reply);
+                } else if (timelineStatus === "COMPLIANCE_REINITIATED") {
+                    kind = "official";
+                    eventPayload = latestOfficialSnapshot;
+                } else if (timelineStatus === "SHOW_CAUSE_NOTICE_ISSUED") {
+                    kind = "notice";
+                    eventPayload = snapshot;
+                }
+
+                // Keep the actor label available to the existing timeline UI.
+                eventPayload = {
+                    ...eventPayload,
+                    personLabel: item.personLabel || item.person_label || "Action By",
+                };
+            }
+
+            return {
+                id: `${historyType.toLowerCase()}-${item.id ?? index}`,
+                category: historyType === "COMPLIANCE" ? "Compliance" : "Application",
+                status: statusLabel,
+                date: item.date || formatDate(item.createdAt || item.created_at),
+                sortDate: parseDate(item.createdAt || item.created_at || item.date),
+                actorName: item.personName || item.person_name || item.receiverName || item.senderName,
+                actorRole: item.personRole || item.person_role || item.receiverRole || item.senderRole || (historyType === "COMPLIANCE" ? "Officer" : ""),
+                actorOffice: item.personOffice || item.person_office || item.receiverOffice || item.senderOffice,
+                remarks: item.remarks,
+                kind,
+                payload: eventPayload,
+            };
         });
 
         events.sort((a, b) => a.sortDate - b.sortDate);
         if (events.length) events[events.length - 1].current = true;
         return events;
-    }, [history, complianceData, officer, officialEntries, employerEntries]);
+    }, [history,complianceData, compoundingData, adjudicationSignedRequestPath, prosecutionAppSignedPath, prosecutionReportsData]);
 
     if (loading) {
         return (
@@ -579,7 +976,7 @@ export default function TrackHistoryScreen() {
 
                                         <View style={styles.actorBox}>
                                             <Text style={styles.actionLabel}>
-                                                {item.kind === "application" ? "RECEIVER / ACTION BY" : "ACTION BY"}
+                                                {item.payload?.personLabel || item.payload?.person_label || (item.kind === "application" ? "RECEIVER / ACTION BY" : "ACTION BY")}
                                             </Text>
                                             <Text style={styles.actorName}>{item.actorName || "Officer details unavailable"}</Text>
                                             <Text style={styles.actorMeta}>{item.actorRole || ""}</Text>
@@ -601,10 +998,158 @@ export default function TrackHistoryScreen() {
                                             />
                                         )}
                                         {item.kind === "employer" && (
-                                            <EmployerSubmission entry={safeObject(item.payload)} />
+                                            <EmployerSubmission
+                                                entry={safeObject(item.payload)}
+                                                onOpenDocument={openComplianceDocument}
+                                                downloadingDocument={downloadingDocument}
+                                            />
                                         )}
                                         {item.kind === "official" && (
-                                            <OfficialReview entry={safeObject(item.payload)} />
+                                            <OfficialReview
+                                                entry={safeObject(item.payload)}
+                                                onOpenDocument={openComplianceDocument}
+                                                downloadingDocument={downloadingDocument}
+                                            />
+                                        )}
+                                        {item.kind === "notice" && (() => {
+                                            const noticeRecord = safeObject(
+                                                safeObject(item.payload).showcase_notice
+                                            );
+                                            const notice = safeObject(noticeRecord.officer_notice);
+                                            return (
+                                                <View style={styles.detailPanel}>
+                                                    <Text style={styles.panelTitle}>Show Cause Notice Issued</Text>
+                                                    <InfoLine label="Notice Number" value={notice.notice_no} />
+                                                    <InfoLine label="Memo Number" value={notice.memo_no} />
+                                                    <InfoLine label="Memo Date" value={notice.memo_date ? formatDate(notice.memo_date) : null} />
+                                                    <InfoLine label="Issued By" value={notice.issued_by_name} />
+                                                    <InfoLine label="Issued On" value={notice.issued_at ? formatDate(notice.issued_at) : item.date} />
+                                                    <InfoLine label="Status" value={notice.status ? titleCase(notice.status) : null} />
+                                                    <DocumentRow
+                                                        label="Show Cause Notice PDF"
+                                                        path={notice.pdf_path}
+                                                        onPress={notice.pdf_path ? () => openShowCauseDocument(notice.pdf_path) : undefined}
+                                                        loading={downloadingDocument === notice.pdf_path}
+                                                    />
+                                                    {!!item.remarks && <InfoLine label="Remarks" value={item.remarks} />}
+                                                </View>
+                                            );
+                                        })()}
+                                        {item.kind === "showCauseReply" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Employer Show Cause Reply</Text>
+                                                <InfoLine label="Submitted On" value={item.payload?.submitted_at ? formatDate(item.payload.submitted_at) : item.date} />
+                                                <InfoLine label="Reply" value={item.payload?.reply_text} />
+                                                <DocumentRow
+                                                    label="Employer Reply PDF"
+                                                    path={item.payload?.reply_path}
+                                                    onPress={item.payload?.reply_path ? () => openShowCauseDocument(item.payload.reply_path) : undefined}
+                                                    loading={downloadingDocument === item.payload?.reply_path}
+                                                />
+                                            </View>
+                                        )}
+                                        {item.kind === "compoundingAccepted" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Employer Compounding Action</Text>
+                                                <View style={styles.compoundingActionBox}>
+                                                    <View style={styles.compoundingActionHeader}>
+                                                        <Text style={styles.compoundingActionTitle}>Employer Response</Text>
+                                                        <Text style={styles.compoundingAcceptedBadge}>
+                                                            {[true, 1, "1", "true", "TRUE"].includes(safeObject(item.payload?.employer_action).accepted) ? "Accepted" : "Rejected"}
+                                                        </Text>
+                                                    </View>
+                                                    <Text style={styles.infoValue}>
+                                                        {safeObject(item.payload?.employer_action).remarks || "Not available"}
+                                                    </Text>
+                                                    <Text style={styles.compoundingDate}>
+                                                        {formatDate(safeObject(item.payload?.employer_action).action_date)}
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        )}
+                                        {item.kind === "officialCompounding" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Official Compounding Action</Text>
+                                                <View style={[styles.compoundingActionBox, styles.officialActionBox]}>
+                                                    <View style={styles.compoundingActionHeader}>
+                                                        <Text style={styles.compoundingActionTitle}>Office Remarks</Text>
+                                                        <Text style={styles.officialActionBadge}>Official Action</Text>
+                                                    </View>
+                                                    <Text style={styles.infoValue}>
+                                                        {safeObject(item.payload?.official_action).remarks || "Not available"}
+                                                    </Text>
+                                                    <Text style={styles.compoundingDate}>
+                                                        {formatDate(safeObject(item.payload?.official_action).action_date)}
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        )}
+
+                                        {item.kind === "prosecutionApproved" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Prosecution Approval Doc</Text>
+                                                <DocumentRow
+                                                    label="Prosecution Approval Document"
+                                                    path={item.payload?.signed_order_path}
+                                                    onPress={item.payload?.signed_order_path ? () => openProsecutionDocument(item.payload.signed_order_path) : undefined}
+                                                    loading={downloadingDocument === item.payload?.signed_order_path}
+                                                />
+                                            </View>
+                                        )}
+
+                                        {item.kind === "prosecutionComplete" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Prosecution Documents</Text>
+                                                {safeArray(item.payload?.documents).length > 0 ? (
+                                                    safeArray(item.payload?.documents).map((document: AnyRecord, documentIndex: number) => (
+                                                        <DocumentRow
+                                                            key={`${document.file_path || "prosecution"}-${documentIndex}`}
+                                                            label={document.document_type || "Prosecution Document"}
+                                                            path={document.file_path}
+                                                            onPress={document.file_path ? () => openProsecutionDocument(document.file_path) : undefined}
+                                                            loading={downloadingDocument === document.file_path}
+                                                        />
+                                                    ))
+                                                ) : (
+                                                    <Text style={styles.mutedText}>No prosecution documents available.</Text>
+                                                )}
+                                            </View>
+                                        )}
+
+                                        {item.kind === "adjudicationInitiated" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Adjudication Request Data</Text>
+                                                <DocumentRow
+                                                    label="Adjudication Request Document"
+                                                    path={item.payload?.signed_order_path}
+                                                    onPress={item.payload?.signed_order_path ? openAdjudicationDocument : undefined}
+                                                    loading={downloadingDocument === "adjudication-request"}
+                                                />
+                                            </View>
+                                        )}
+
+                                        {item.kind === "finalAdjudication" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Final Adjudication Document</Text>
+                                                <DocumentRow
+                                                    label={item.payload?.document_name || "Final Adjudication Document"}
+                                                    path={item.payload?.document_path}
+                                                    onPress={item.payload?.document_path ? openCompoundingDocument : undefined}
+                                                    loading={downloadingDocument === "final-compounding"}
+                                                />
+                                            </View>
+                                        )}
+
+                                        {item.kind === "finalCompounding" && (
+                                            <View style={styles.detailPanel}>
+                                                <Text style={styles.panelTitle}>Final Compounding Document</Text>
+                                                <DocumentRow
+                                                    label={item.payload?.document_name || "Final Compounding Document"}
+                                                    path={item.payload?.document_path}
+                                                    onPress={item.payload?.document_path ? openCompoundingDocument : undefined}
+                                                    loading={downloadingDocument === "final-compounding"}
+                                                />
+                                            </View>
                                         )}
                                     </View>
                                 </View>
@@ -612,18 +1157,7 @@ export default function TrackHistoryScreen() {
                         />
                     )}
 
-                    {latestEmployerEntry && latestOfficialEntry && (
-                        <View style={styles.currentSummary}>
-                            <Text style={styles.panelTitle}>Current Compliance Position</Text>
-                            <Text style={styles.infoValue}>
-                                {reInitiated
-                                    ? "The compliance process has been reinitiated."
-                                    : "Latest employer and official compliance records are shown in the timeline."}
-                            </Text>
-                            <InfoLine label="Compliance Status" value={complianceData.compliance_status ? titleCase(complianceData.compliance_status) : null} />
-                            <InfoLine label="Officer" value={displayName(officer.firstname, officer.lastname)} />
-                        </View>
-                    )}
+
 
                     {showCauseVisible && showCauseHistory && (
                         <View style={styles.detailPanel}>
@@ -694,4 +1228,12 @@ const styles = StyleSheet.create({
     mutedText: { color: "#64748B", fontSize: 12 },
     emptyCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 20, alignItems: "center" },
     currentSummary: { backgroundColor: "#EFF6FF", borderColor: "#BFDBFE", borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 14 },
+
+    compoundingActionBox: { backgroundColor: "#ECFDF5", borderColor: "#A7F3D0", borderWidth: 1, borderRadius: 10, padding: 13, gap: 10 },
+    compoundingActionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+    compoundingActionTitle: { color: "#334155", fontSize: 13, fontWeight: "700" },
+    compoundingAcceptedBadge: { color: "#047857", backgroundColor: "#D1FAE5", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, fontSize: 11, fontWeight: "800" },
+    compoundingDate: { color: "#64748B", fontSize: 11, borderTopWidth: 1, borderTopColor: "#D1FAE5", paddingTop: 8 },
+    officialActionBox: { backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" },
+    officialActionBadge: { color: "#1D4ED8", backgroundColor: "#DBEAFE", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, fontSize: 11, fontWeight: "800" },
 });

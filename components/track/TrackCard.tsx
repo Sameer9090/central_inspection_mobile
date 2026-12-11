@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import StatusBadge from "./StatusBadge";
 
 interface TrackCardProps {
@@ -57,12 +57,14 @@ export default function TrackCard({
           <Text style={styles.historyText}>View History</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.reminderButton}
-          onPress={onReminder}
-        >
-          <Text style={styles.reminderText}>Reminder</Text>
-        </TouchableOpacity>
+        {onReminder && (
+          <TouchableOpacity
+            style={styles.reminderButton}
+            onPress={onReminder}
+          >
+            <Text style={styles.reminderText}>Reminder</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
