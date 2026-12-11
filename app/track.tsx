@@ -87,7 +87,7 @@ export default function TrackScreen() {
         ],
         [locations, locationSearch]
     );
-    console.log(applications);
+   
 
     // Read the authenticated user's role from the dashboard endpoint.
     // This controls UI visibility only. The Laravel API enforces access.
